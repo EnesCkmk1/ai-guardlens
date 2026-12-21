@@ -6,6 +6,7 @@
     <title>GuardLens · Evaluations</title>
     <link rel="icon" href="/mark.svg" />
     <link rel="stylesheet" href="/style.css" />
+    <script defer src="/icons.js"></script>
     <script defer src="/index.js"></script>
     <script defer src="/compare.js"></script>
     <script defer src="/builder.js"></script>
@@ -15,49 +16,44 @@
   <body>
     <header>
       <nav>
-        <strong
-          ><svg
-            width="30"
-            height="32"
-            viewBox="0 0 30 32"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.6"
-          >
-            <path d="M15 2 28 8v9Q27 25 15 30 3 25 2 17V8Z" />
-            <circle cx="14" cy="14" r="5" />
-            <path d="m18 18 5 5" /></svg
-          >GuardLens</strong
-        >
-        <button id="overview" class="active">Evaluation</button
-        ><button id="history">Run history</button>
-        <small>LOCAL WORKSPACE</small>
-      <button id="theme" aria-label="Switch color theme">☀</button></nav>
+        <strong><img width="34" height="34" src="/mark.svg" alt="">GuardLens</strong>
+        <div class="pages">
+          <button data-icon="overview" id="overview" class="active">Evaluation</button>
+          <button data-icon="history" id="history">Run history</button>
+          <button data-icon="compare" id="compare">Compare runs</button>
+        </div>
+        <div class="utilities">
+          <small>LOCAL WORKSPACE</small>
+          <!-- demo utilities -->
+          <button id="theme" aria-label="Switch color theme"></button>
+        </div>
+      </nav>
     </header>
     <main>
-      <div class="line">
-        <div>
-          <div id="eyebrow"></div>
-          <h1 id="title">Evaluations</h1>
+      <div class="line heading">
+        <div class="identity">
+          <div class="titleRow"><h1 id="title">Evaluations</h1><!-- scenario --></div>
+          <div class="subline"><div id="eyebrow"></div><div id="metadata" hidden></div></div>
         </div>
         <div class="actions">
-          <button id="compare">Compare runs</button>
-          <button id="printReport" hidden>Print / PDF</button>
-          <button id="export" hidden>↓ &nbsp; JSON</button>
-          <button id="new" class="primary">▷ &nbsp; New run</button>
+          <!-- demo reset -->
+          <details id="downloads"><summary data-icon="export">Export</summary>
+          <div><button id="printReport" hidden>Print / PDF</button><button id="export" hidden>Download JSON</button></div>
+          </details>
+          <button id="new" data-icon="run" class="primary">New run</button>
         </div>
       </div>
-      <div id="metadata" hidden></div><div id="printout"></div>
+      <div id="printout"></div>
       <p role="alert" id="notice"></p>
       <section id="report" hidden>
         <div id="summary"></div>
         <div class="workspace">
           <article>
             <div class="line">
-              <h2>Test cases</h2>
+              <h2>Test cases <span id="caseCount"></span></h2><button id="find" data-icon="search" aria-label="Search cases" title="Search cases (/)"></button>
               <select id="category" aria-label="Filter by category"></select>
             </div>
-            <div id="filters"></div>
+            <input type="search" placeholder="Search title, category or prompt" id="search" aria-label="Search cases" hidden><div id="filters"></div>
             <div id="list"></div>
           </article>
           <article id="evidence"></article>

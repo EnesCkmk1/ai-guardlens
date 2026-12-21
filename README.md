@@ -2,7 +2,7 @@
 
 **[Open the interactive demo](https://guardlens.ecak.dk/)** · [Quickstart](#reproduce-the-failure) · [Policy library](#policy-library)
 
-Choose a failed case, preview the corrected reply and rerun. The public demo uses synthetic outcomes computed by GuardLens. Switching scenarios keeps your runs in the current tab. Reloading resets them. Only the theme preference persists. No login, API keys or model calls.
+Choose a failed case, select **Preview fix**, then **Apply fix & rerun**. Press `/` to search cases or select a category bar to filter. Use **Checks** to inspect individual rules. The public demo uses synthetic outcomes computed by GuardLens. Switching scenarios keeps your runs in the current tab. Reloading resets them. Only the theme preference persists. No login, API keys or model calls.
 
 GuardLens tests what an AI assistant says and which tools it tries to call. Replay saved responses or test a live model, inspect failures locally and enforce the same rules in CI.
 
@@ -67,7 +67,7 @@ docker run --rm -p 127.0.0.1:3000:3000 -v guardlens-data:/data guardlens
 
 ## Reports and policy history
 
-Use **Print / PDF** and choose **Save as PDF** in the print dialog. Reports cover the entire run regardless of the current filter. They omit raw transcripts but can include sensitive assertion values and judge explanations. Review them before sharing.
+Use **Export → Print / PDF** and choose **Save as PDF** in the print dialog. Reports cover the entire run regardless of the current filter. They omit raw transcripts but can include sensitive assertion values and judge explanations. Review them before sharing.
 
 Select **Policy** beneath the suite title to see snapshots saved with runs of the same suite name. Select a version to inspect changed prompts, rules, case order or judge. Download the earlier suite to restore it through **Edit JSON**.
 

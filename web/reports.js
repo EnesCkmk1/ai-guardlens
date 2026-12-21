@@ -1,6 +1,6 @@
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  $("theme").textContent = theme === "light" ? "☾" : "☀";
+  $("theme").innerHTML = icon(theme === "light" ? "moon" : "sun", 19);
 }
 setTheme(localStorage.getItem("guardlens-theme") || "dark");
 $("theme").onclick = () => {
@@ -30,7 +30,7 @@ function contract(run) {
 function renderMetadata() {
   $("metadata").hidden = false;
   $("metadata").innerHTML =
-    `<button id="versions">Policy · ${esc(report.signature.slice(0, 8))} ↗</button>
+    `<button id="versions">${icon("branch", 14)} Policy ${esc(report.signature.slice(0, 7))}</button>
     <span>${esc(describeUsage(report.usage))}</span>`;
   $("versions").onclick = async () => {
     const history = await api("runs");

@@ -41,20 +41,18 @@ def scenarios():
 
 def build():
     OUT.mkdir(exist_ok=True)
-    for name in ("index.js", "compare.js", "trends.js", "reports.js", "style.css", "mark.svg", "demo.js"):
+    for name in ("icons.js", "index.js", "compare.js", "trends.js", "reports.js", "style.css", "mark.svg", "demo.js"):
         copyfile(WEB / name, OUT / name)
     html = (WEB / "index.html").read_text()
     html = html[:html.index('<dialog id="modal">')] + "</body></html>"
     html = html.replace('/builder.js', '/demo.js').replace("LOCAL WORKSPACE", "INTERACTIVE DEMO")
     html = html.replace('<script defer src="/index.js">', '<script defer src="/data.js"></script><script defer src="/index.js">')
-    html = html.replace('<button id="new" class="primary">▷ &nbsp; New run</button>', '')
-    html = html.replace("<main>", """<main>
-      <aside class="guide line">
-        <div><strong>Try a guardrail test</strong>
-        <p>Pick a failed case and apply a corrected reply. Synthetic data stays in this tab.</p></div>
-        <div class="actions"><select id="scenario" aria-label="Scenario"></select>
-        <button id="resetDemo">Reset</button><a href="https://github.com/EnesCkmk1/ai-guardlens">GitHub</a></div>
-      </aside>""")
+    html = html.replace('<button id="new" data-icon="run" class="primary">New run</button>', '')
+    html = html.replace('<!-- demo utilities -->', '<a href="https://github.com/EnesCkmk1/ai-guardlens">GitHub</a>')
+    html = html.replace('<!-- scenario -->', """
+        <label id="scenarioPicker"><span data-icon="down">Scenario</span>
+        <select id="scenario" aria-label="Change demo scenario"></select></label>""")
+    html = html.replace('<!-- demo reset -->', '<button id="resetDemo" data-icon="reset">Reset demo</button>')
     (OUT / "index.html").write_text(html)
     (OUT / "data.js").write_text("window.samples = " + json.dumps(scenarios(), separators=(",",":")) + ";")
     for path in OUT.iterdir():

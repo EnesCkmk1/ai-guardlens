@@ -50,15 +50,16 @@ function attachFix(row) {
   const button = document.createElement("button");
   button.className = "primary";
   if (!target) {
-    button.textContent = "Compare with original →";
+    button.textContent = "Compare with original";
     button.onclick = () => {
       const original = sessionRuns.find((r) => r.key === key && r.mask === 0);
       compareRuns(original.id, runId);
     };
   } else if (target !== row) {
-    button.textContent = "Inspect next failure →";
+    button.textContent = "Inspect next failure";
     button.onclick = () => {
       selected = target;
+      $("search").value = "";
       filter = "Failed";
       $("category").value = "";
       renderCases();
@@ -67,18 +68,19 @@ function attachFix(row) {
     const next = mask | (1 << pack.fixes.indexOf(row.id));
     const fixed = pack.variants[next].results.find((r) => r.id === row.id);
     const preview = document.createElement("details");
-    preview.innerHTML =
-      "<summary>Preview corrected reply</summary>" + conversation(fixed);
+    preview.innerHTML = "<summary>Preview fix</summary>" + conversation(fixed);
     box.append(preview);
-    button.textContent = "Apply corrected reply & rerun →";
+    button.innerHTML = icon("run") + "Apply fix & rerun";
     button.onclick = async () => {
+      const before = report.passed;
       await openRun(storeReplay(key, next));
+      showResult(row.title, before, report.passed);
       if (matchMedia("(max-width:740px)").matches)
         $("summary").scrollIntoView();
     };
   }
   box.append(button);
-  $("evidence").querySelector("h2").after(box);
+  $("evidence").querySelector(".verdict").after(box);
 }
 
 $("scenario").replaceChildren(
@@ -91,3 +93,25 @@ $("scenario").onchange = () => {
   openRun(last?.id || storeReplay(key, 0));
 };
 $("resetDemo").onclick = () => location.reload();
+
+let hideResult;
+function showResult(title, before, after) {
+  let result = $("result");
+  if (!result) {
+    result = document.createElement("div");
+    result.id = "result";
+    result.setAttribute("role", "status");
+    document.body.append(result);
+  }
+  result.textContent =
+    title +
+    " passed · " +
+    before +
+    " → " +
+    after +
+    " of " +
+    report.results.length;
+  result.hidden = false;
+  clearTimeout(hideResult);
+  hideResult = setTimeout(() => (result.hidden = true), 3200);
+}
