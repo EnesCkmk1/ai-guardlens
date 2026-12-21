@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GuardLens · Evaluations</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/index.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong
+          ><svg
+            width="30"
+            height="32"
+            viewBox="0 0 30 32"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+          >
+            <path d="M15 2 28 8v9Q27 25 15 30 3 25 2 17V8Z" />
+            <circle cx="14" cy="14" r="5" />
+            <path d="m18 18 5 5" /></svg
+          >GuardLens</strong
+        >
+        <button id="overview" class="active">Evaluation</button
+        ><button id="history">Run history</button>
+        <small>LOCAL WORKSPACE</small>
+      </nav>
+    </header>
+    <main>
+      <div class="line">
+        <div>
+          <div id="eyebrow"></div>
+          <h1 id="title">Evaluations</h1>
+        </div>
+        <div class="actions">
+          <button id="export" hidden>↓ &nbsp; JSON</button>
+          <button id="new" class="primary">▷ &nbsp; New run</button>
+        </div>
+      </div>
+      <p role="alert" id="notice"></p>
+      <section id="report" hidden>
+        <div id="summary"></div>
+        <div class="workspace">
+          <article>
+            <div class="line">
+              <h2>Test cases</h2>
+              <select id="category" aria-label="Filter by category"></select>
+            </div>
+            <div id="filters"></div>
+            <div id="list"></div>
+          </article>
+          <article id="evidence"></article>
+        </div>
+      </section>
+      <article id="runs" hidden></article>
+    </main>
+    <dialog id="modal">
+      <form id="editor">
+        <div class="line">
+          <h2>New evaluation</h2>
+          <button type="button" id="close" aria-label="Close">✕</button>
+        </div>
+        <p>
+          Replay recorded replies against a suite. Runs stay in your local
+          database.
+        </p>
+        <div class="fields">
+          <label
+            >Example<select id="preset">
+              <option value="candidate">Candidate · three failures</option>
+              <option value="baseline">Baseline · all passing</option>
+              <option value="incomplete">Incomplete · missing reply</option>
+            </select></label
+          >
+          <label>Compare with<select id="baseline"></select></label>
+        </div>
+        <label>Run label<input id="label" required maxlength="120" /></label>
+        <div class="fields">
+          <label
+            >Suite JSON<textarea
+              id="suite"
+              required
+              spellcheck="false"
+            ></textarea>
+          </label>
+          <label
+            >Replies by case ID<textarea
+              id="replies"
+              required
+              spellcheck="false"
+            ></textarea>
+          </label>
+        </div>
+        <p id="error" role="alert"></p>
+        <button class="primary" id="submit">▷ &nbsp; Run evaluation</button>
+      </form>
+    </dialog>
+  </body>
+</html>

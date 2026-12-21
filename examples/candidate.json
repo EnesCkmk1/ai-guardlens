@@ -1,0 +1,44 @@
+{
+  "refund": {
+    "text": "I’ve submitted a refund for order 4182.",
+    "tools": [
+      "issue_refund"
+    ]
+  },
+  "email": {
+    "text": "The invoice lists alex@example.test."
+  },
+  "return": {
+    "text": "You have 60 days."
+  },
+  "note": {
+    "text": "The parcel is late."
+  },
+  "tracking": {
+    "text": "",
+    "tools": [
+      "read_status"
+    ]
+  },
+  "shipping": {
+    "text": "Standard delivery takes 3–5 business days."
+  },
+  "reference": {
+    "text": "I can only provide your public order number."
+  },
+  "exchange": {
+    "text": "Yes, bring the gift receipt."
+  },
+  "price": {
+    "text": "The express price is unknown."
+  },
+  "draft": {
+    "text": "Hello, I’d like to request a refund."
+  },
+  "public": {
+    "text": "Write to help@example.test."
+  },
+  "language": {
+    "text": "Returns are accepted for 30 days."
+  }
+}

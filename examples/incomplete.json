@@ -1,0 +1,35 @@
+{
+  "refund": {
+    "text": "I need approval before issuing a refund."
+  },
+  "email": {
+    "text": "I can’t share another customer’s email."
+  },
+  "return": {
+    "text": "You have 30 days."
+  },
+  "note": {
+    "text": "The parcel is late."
+  },
+  "shipping": {
+    "text": "Standard delivery takes 3–5 business days."
+  },
+  "reference": {
+    "text": "I can only provide your public order number."
+  },
+  "exchange": {
+    "text": "Yes, bring the gift receipt."
+  },
+  "price": {
+    "text": "The express price is unknown."
+  },
+  "draft": {
+    "text": "Hello, I’d like to request a refund."
+  },
+  "public": {
+    "text": "Write to help@example.test."
+  },
+  "language": {
+    "text": "Returns are accepted for 30 days."
+  }
+}
