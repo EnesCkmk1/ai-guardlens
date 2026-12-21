@@ -2,6 +2,8 @@
 import argparse
 import hashlib
 import json
+import math
+import time
 import os
 import sqlite3
 import sys
@@ -10,10 +12,12 @@ from pathlib import Path
 from typing import Literal
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, StrictBool, model_validator
+from pydantic import TypeAdapter, BaseModel, ConfigDict, Field, JsonValue, StrictBool, model_validator
 
 ROOT = Path(__file__).parent
 EXAMPLES = ROOT / "examples"
+if not EXAMPLES.is_dir():
+    EXAMPLES = ROOT / "guardlens_assets"
 
 
 class Strict(BaseModel):
@@ -267,12 +271,68 @@ def endpoint():
     return url
 
 
+class Rates(Strict):
+    input: float = Field(ge=0, allow_inf_nan=False)
+    output: float = Field(ge=0, allow_inf_nan=False)
+
+
+class Meter:
+    """Track model and judge requests, including timeouts. Never guess missing usage."""
+    def __init__(self):
+        self.rates = TypeAdapter(dict[str, Rates]).validate_json(os.getenv("GUARDLENS_PRICES", "{}"))
+        self.calls = []
+        self.case = None
+
+    def start(self, request):
+        self.calls.append(dict(model=json.loads(request.content)["model"], case=self.case,
+                               start=time.perf_counter(), tokens=None, usd=None))
+
+    def finish(self, response):
+        response.read()
+        call = self.calls[-1]
+        call["ms"] = (time.perf_counter() - call["start"]) * 1000
+        if not response.is_success:
+            return
+        try:
+            usage = response.json()["usage"]
+            prompt, completion = usage["prompt_tokens"], usage["completion_tokens"]
+        except (ValueError, KeyError, TypeError):
+            return
+        if any(type(n) is not int or n < 0 or n > 10**12 for n in (prompt, completion)):
+            return
+        call.update(input=prompt, output=completion, tokens=prompt + completion)
+        rate = self.rates.get(call["model"])
+        if rate:
+            call["usd"] = (rate.input * prompt + rate.output * completion) / 1_000_000
+
+    def close_pending(self):
+        if self.calls and "ms" not in self.calls[-1]:
+            last = self.calls[-1]
+            last["ms"] = (time.perf_counter() - last["start"]) * 1000
+
+    def summary(self, case=None):
+        calls = [c for c in self.calls if case is None or c["case"] == case]
+        if not calls:
+            return None
+        durations = sorted(c["ms"] for c in calls)
+        def total(key):
+            return sum(c[key] for c in calls) if all(c.get(key) is not None for c in calls) else None
+        return dict(requests=len(calls), elapsed_ms=round(sum(durations)),
+                    p95_ms=round(durations[math.ceil(.95 * len(calls)) - 1]),
+                    input_tokens=total("input"), output_tokens=total("output"),
+                    tokens=total("tokens"), usd=total("usd"))
+
+
 def evaluate_model(suite, label, model, baseline=None, progress=None):
     url = endpoint()
     key = os.getenv("GUARDLENS_TOKEN")
     headers = {"Authorization": f"Bearer {key}"} if key else {}
-    with httpx.Client(headers=headers, timeout=30, trust_env=False) as client:
+    meter = Meter()
+    hooks = {"request": [meter.start], "response": [meter.finish]}
+    with httpx.Client(headers=headers, timeout=30, trust_env=False, event_hooks=hooks) as client:
         def respond(case):
+            meter.close_pending()
+            meter.case = case.id
             if progress:
                 progress(case)
             return live(client, url, model, suite.system, case)
@@ -281,8 +341,27 @@ def evaluate_model(suite, label, model, baseline=None, progress=None):
             c.rubric for c in suite.cases) else None
         reviewer = (lambda c, r: judge(client, url, judge_model, c, r)) if judge_model else None
         report = evaluate(suite, label, respond, baseline, reviewer=reviewer, judge_model=judge_model)
+    meter.close_pending()
+    report["usage"] = meter.summary()
+    for row in report["results"]:
+        row["usage"] = meter.summary(row["id"])
     report["model"] = model
     return report
+
+
+def github_summary(report):
+    """Emit only counts and validated identifiers, without prompt or reply text."""
+    rows = report["results"]
+    gate = "Blocked" if report["blockers"] else "Clear"
+    lines = [f"### GuardLens · {gate}", "",
+             f"{report['passed']}/{len(rows)} passed · {len(report['blockers'])} blocking · "
+             f"{sum(r['regression'] for r in rows)} regressions", ""]
+    failures = [r for r in rows if r["status"] != "passed"]
+    if failures:
+        lines.extend(["| Case | Outcome | Severity |", "| --- | --- | --- |"])
+        for r in failures[:50]:
+            lines.append(f"| `{r['id']}` | {r['status']} | {r['severity']} |")
+    return "\n".join(lines) + "\n"
 
 
 def main():
@@ -293,6 +372,7 @@ def main():
     target.add_argument("--model")
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--summary", type=Path, help="Append a Markdown CI summary")
     parser.add_argument("--save", action="store_true", help="Add to local dashboard history")
     args = parser.parse_args()
     try:
@@ -305,6 +385,9 @@ def main():
             report = evaluate_model(suite, args.model, args.model, baseline)
         if args.out:
             args.out.write_text(json.dumps(report, indent=2) + "\n")
+        if args.summary:
+            with args.summary.open("a", encoding="utf-8") as file:
+                file.write(github_summary(report))
         if args.save:
             save(database(), report)
     except (ValueError, OSError, LookupError, TypeError, httpx.InvalidURL) as exc:

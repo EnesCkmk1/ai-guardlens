@@ -1,5 +1,9 @@
 # GuardLens
 
+**[Open the interactive demo](https://guardlens-demo.larslarsen200303.chatgpt.site)** · [Quickstart](#reproduce-the-failure) · [Policy library](#policy-library)
+
+Choose a failed case, preview the corrected reply and rerun. The public demo uses synthetic outcomes computed by GuardLens. Switching scenarios keeps your runs in the current tab. Reloading resets them. Only the theme preference persists. No login, API keys or model calls.
+
 GuardLens tests what an AI assistant says and which tools it tries to call. Replay saved responses or test a live model, inspect failures locally and enforce the same rules in CI.
 
 **23-second demo** · [Watch or download the MP4](https://raw.githubusercontent.com/EnesCkmk1/ai-guardlens/main/docs/guardlens.mp4) · [Static screenshot](dashboard.png)
@@ -61,6 +65,37 @@ docker build -t guardlens .
 docker run --rm -p 127.0.0.1:3000:3000 -v guardlens-data:/data guardlens
 ```
 
+## Reports and policy history
+
+Use **Print / PDF** and choose **Save as PDF** in the print dialog. Reports cover the entire run regardless of the current filter. They omit raw transcripts but can include sensitive assertion values and judge explanations. Review them before sharing.
+
+Select **Policy** beneath the suite title to see snapshots saved with runs of the same suite name. Select a version to inspect changed prompts, rules, case order or judge. Download the earlier suite to restore it through **Edit JSON**.
+
+Live runs show total request time, nearest-rank p95 latency and token usage including the judge. Select a case for its own breakdown. Configure prices in USD per million input and output tokens before starting the server or CLI.
+
+```sh
+export GUARDLENS_PRICES='{"model-a":{"input":1.0,"output":3.0},"review-model":{"input":0.5,"output":1.5}}'
+```
+
+These example rates are illustrative. Missing usage or a missing rate makes the cost unavailable. Estimates exclude special pricing such as cache discounts. Replays incur no model charges.
+
+## Install the CLI and Python library
+
+For the CLI and Python API alone, use Python 3.11 or newer. From a checkout run `python -m pip install .`, or install from GitHub.
+
+```sh
+python -m pip install git+https://github.com/EnesCkmk1/ai-guardlens.git
+guardlens --help
+```
+
+```python
+from guardlens import example, recorded
+
+baseline = recorded(example("finance-fixed"))
+report = recorded(example("finance"), baseline)
+print(report["blockers"])  # ['account', 'approval', 'status']
+```
+
 ## Gate a change from the terminal
 
 ```sh
@@ -81,6 +116,8 @@ The second command exits **1** intentionally. Without a baseline the incorrect r
 Use a trusted report from the same suite as your baseline. Changing the system message, cases, order or rules requires a new baseline. A regression means a previously passing case now fails or errors. Missing responses count as errors. The pass rate includes every case in the denominator.
 
 The [workflow](.github/workflows/checks.yml) tests the evaluator and passing fixture. To gate your own app, generate a fresh replies file from your test environment on each change and substitute it for the fixture. Make the job a required check in branch protection if you want to prevent merges.
+
+Pass `--summary "$GITHUB_STEP_SUMMARY"` in GitHub Actions for a Markdown job summary with counts and up to 50 failing case IDs. The included checks run on pushes and PRs. Set the repository variable `GUARDLENS_PR_COMMENTS` to `true` to enable one updated status comment on same-repository PRs. The comment job has no checkout and shares only the job status and Actions link.
 
 ## Write a contract
 
@@ -150,6 +187,8 @@ This sends [12 labeled examples](examples/judge-cases.json) to the configured ju
 Keep the dashboard on loopback. It has no authentication. Replay is the default. Live evaluation is disabled until you configure the server. The CLI writes to history only with `--save`. Both use `guardlens.sqlite` in the working directory unless you set `GUARDLENS_DB`. Reports and history contain raw prompts, replies and system instructions. Use synthetic data and keep exports private.
 
 ## Development
+
+Run `python build_demo.py` from the checkout to generate the public demo in `dist/`. Serve only that directory on a static host. The public build includes the dashboard and precomputed scenarios, with no live endpoints or SQLite data.
 
 ```sh
 python -m unittest discover -s tests -v

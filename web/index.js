@@ -18,6 +18,7 @@ let report,
   runs = [];
 
 async function api(path, data) {
+  if (window.samples) return demoApi(path, data);
   const response = await fetch(
     "/api/" + path,
     data && {
@@ -38,10 +39,11 @@ async function api(path, data) {
   return value;
 }
 window.addEventListener("unhandledrejection", (event) => {
-  $($("modal").open ? "error" : "notice").textContent = event.reason.message;
+  $($("modal")?.open ? "error" : "notice").textContent = event.reason.message;
 });
 
 function view(history) {
+  $("printReport").hidden = $("metadata").hidden = history;
   $("report").hidden = $("export").hidden = history;
   $("runs").hidden = $("trends").hidden = !history;
   $("overview").classList.toggle("active", !history);
@@ -93,6 +95,8 @@ async function openRun(id) {
   filter = "All";
   selected = null;
   renderCases();
+  renderMetadata();
+  if (window.samples) $("scenario").value = report.key;
 }
 
 function renderCases() {
@@ -136,7 +140,10 @@ function renderCases() {
     };
     $("list").append(button);
   }
-  if (selected) evidence(selected);
+  if (selected) {
+    evidence(selected);
+    if (window.samples) attachFix(selected);
+  }
 }
 
 function evidence(row) {
@@ -144,6 +151,7 @@ function evidence(row) {
   $("evidence").innerHTML = `
     <small class="${status}">${status.toUpperCase()}${row.regression ? " · REGRESSION" : ""}${report.blockers.includes(row.id) ? " · BLOCKING" : ""}</small>
     <h2>${esc(row.title)}</h2>
+    ${row.usage?"<p>"+esc(describeUsage(row.usage))+"</p>":""}
     <details><summary>System instructions</summary>${esc(report.system)}</details>
     ${row.rubric ? "<h3>Rubric</h3><p>" + esc(row.rubric) + "</p>" : ""}
     ${conversation(row)}
@@ -160,7 +168,7 @@ $("history").onclick = async () => {
   runs = await api("runs");
   view(true);
   $("title").textContent = "Run history";
-  $("eyebrow").textContent = "LOCAL DATABASE";
+  $("eyebrow").textContent = window.samples ? "THIS TAB" : "LOCAL DATABASE";
   showTrends();
 };
 function showEntries(entries) {
@@ -193,4 +201,4 @@ async function init() {
   );
   await openRun(next.id);
 }
-init();
+window.addEventListener("DOMContentLoaded", init);

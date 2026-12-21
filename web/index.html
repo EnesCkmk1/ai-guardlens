@@ -9,6 +9,7 @@
     <script defer src="/index.js"></script>
     <script defer src="/compare.js"></script>
     <script defer src="/builder.js"></script>
+    <script defer src="/reports.js"></script>
     <script defer src="/trends.js"></script>
   </head>
   <body>
@@ -31,7 +32,7 @@
         <button id="overview" class="active">Evaluation</button
         ><button id="history">Run history</button>
         <small>LOCAL WORKSPACE</small>
-      </nav>
+      <button id="theme" aria-label="Switch color theme">☀</button></nav>
     </header>
     <main>
       <div class="line">
@@ -41,10 +42,12 @@
         </div>
         <div class="actions">
           <button id="compare">Compare runs</button>
+          <button id="printReport" hidden>Print / PDF</button>
           <button id="export" hidden>↓ &nbsp; JSON</button>
           <button id="new" class="primary">▷ &nbsp; New run</button>
         </div>
       </div>
+      <div id="metadata" hidden></div><div id="printout"></div>
       <p role="alert" id="notice"></p>
       <section id="report" hidden>
         <div id="summary"></div>
@@ -94,6 +97,13 @@
         <button id="financeDemo">Run finance demo</button
         ><small>Two offline replays · 7 cases</small>
       </div>
+    </dialog>
+    <dialog id="policy">
+      <div class="line"><h2>Policy history</h2><button id="donePolicy" aria-label="Close policy history">✕</button></div>
+      <p id="revisionNote"></p>
+      <div class="line"><select id="revisions" aria-label="Policy revision"></select>
+      <button id="savePolicy">Download selected suite</button></div>
+      <pre id="policyText"></pre>
     </dialog>
     <dialog id="modal">
       <form id="editor">

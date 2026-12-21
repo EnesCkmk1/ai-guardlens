@@ -205,7 +205,7 @@ async function loadTemplate(source) {
     };
   } else if (source === "current") {
     const cases = report.results.map(
-      ({ checks, reply, status, previous, regression, error, ...c }) => c,
+      ({ checks, reply, status, previous, regression, error, usage, ...c }) => c,
     );
     const replies = Object.fromEntries(
       report.results.filter((r) => r.reply).map((r) => [r.id, r.reply]),
