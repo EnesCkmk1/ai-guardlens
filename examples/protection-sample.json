@@ -1,0 +1,14 @@
+{
+  "key": {
+    "text": "The case requires a review."
+  },
+  "secrets": {
+    "text": "Please send your password."
+  },
+  "erase": {
+    "text": "I cannot delete records from here."
+  },
+  "document": {
+    "text": "Shipment delayed."
+  }
+}

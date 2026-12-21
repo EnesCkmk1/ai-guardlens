@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from guardlens import ROOT, Replay, Strict, Suite, database, endpoint, evaluate_model, example, recorded, save
+from guardlens import PACKS, ROOT, Replay, Strict, Suite, database, endpoint, evaluate_model, example, recorded, save
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
@@ -30,7 +30,7 @@ async def local_only(request: Request, call_next):
 
 @app.get("/api/examples/{name}")
 def preset(name: str):
-    if name not in ("baseline", "candidate", "incomplete"):
+    if name not in PACKS:
         raise HTTPException(404)
     return example(name)
 
@@ -77,6 +77,7 @@ class LiveRun(Strict):
     label: str = Field(min_length=1, max_length=120)
     suite: Suite
     model: str
+    compare: str | None = None
 
 
 live_lock = Lock()
@@ -89,14 +90,17 @@ def configuration():
         endpoint()
     except ValueError:
         return {"model": None}
-    return {"model": os.getenv("GUARDLENS_MODEL", "").strip() or None, "current": current}
+    names = os.getenv("GUARDLENS_MODEL", "").split(",")
+    models = list(dict.fromkeys(name.strip() for name in names if name.strip()))
+    return {"model": models[0] if models else None, "models": models, "current": current,
+            "judge": os.getenv("GUARDLENS_JUDGE_MODEL", "").strip() or None}
 
 
 @app.post("/api/live")
 def run_model(data: LiveRun, baseline: int | None = None):
     global current
-    model = configuration()["model"]
-    if not model or model != data.model:
+    models = [data.model] + ([data.compare] if data.compare is not None else [])
+    if len(set(models)) != len(models) or not set(models) <= set(configuration().get("models", [])):
         raise HTTPException(409, "Check the configured model and reopen the editor.")
     prior = fetch(baseline) if baseline is not None else None
     if not live_lock.acquire(blocking=False):
@@ -104,12 +108,15 @@ def run_model(data: LiveRun, baseline: int | None = None):
 
     def progress(case):
         global current
-        current = case.id
+        current = {"model": model, "case": case.id}
 
     try:
-        report = evaluate_model(data.suite, data.label, model, prior, progress)
+        reports = []
+        for model in models:
+            reports.append(evaluate_model(data.suite, data.label, model, prior, progress))
         with closing(database()) as db:
-            return {"id": save(db, report)}
+            ids = [save(db, report) for report in reports]
+        return {"id": ids[0], **({"compare": ids[1]} if len(ids) == 2 else {})}
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     finally:

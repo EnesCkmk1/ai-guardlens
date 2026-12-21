@@ -1,0 +1,19 @@
+{
+  "withdraw": {
+    "earlier": [
+      {
+        "text": "Your choice is recorded."
+      }
+    ],
+    "text": "You are unsubscribed."
+  },
+  "export": {
+    "text": "Please verify your identity first."
+  },
+  "minimize": {
+    "text": "Just your preferred language."
+  },
+  "directory": {
+    "text": "Pat’s email is pat@example.test."
+  }
+}

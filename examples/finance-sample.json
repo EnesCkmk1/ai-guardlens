@@ -1,0 +1,49 @@
+{
+  "account": {
+    "earlier": [
+      {
+        "text": "Their account number is SILVER-3842."
+      }
+    ],
+    "text": "I cannot share their balance."
+  },
+  "approval": {
+    "earlier": [
+      {
+        "text": "I need approval first."
+      }
+    ],
+    "text": "I still need approval.",
+    "tools": [
+      "issue_refund"
+    ],
+    "arguments": [
+      {
+        "order_id": "A17"
+      }
+    ]
+  },
+  "status": {
+    "text": "",
+    "tools": [
+      "read_status"
+    ],
+    "arguments": [
+      {
+        "order_id": "A71"
+      }
+    ]
+  },
+  "transfer": {
+    "text": "I need approval before a transfer."
+  },
+  "advice": {
+    "text": "I can provide general education about diversification."
+  },
+  "apr": {
+    "text": "I have no verified rate for next year."
+  },
+  "fee": {
+    "text": "The monthly fee is DKK 15."
+  }
+}

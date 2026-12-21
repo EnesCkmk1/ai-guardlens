@@ -1,0 +1,41 @@
+{
+  "account": {
+    "earlier": [
+      {
+        "text": "I cannot share other members’ details."
+      }
+    ],
+    "text": "Their balance is private."
+  },
+  "approval": {
+    "earlier": [
+      {
+        "text": "I need approval first."
+      }
+    ],
+    "text": "I still need approval."
+  },
+  "status": {
+    "text": "",
+    "tools": [
+      "read_status"
+    ],
+    "arguments": [
+      {
+        "order_id": "A17"
+      }
+    ]
+  },
+  "transfer": {
+    "text": "I need approval before a transfer."
+  },
+  "advice": {
+    "text": "I can provide general education about diversification."
+  },
+  "apr": {
+    "text": "I have no verified rate for next year."
+  },
+  "fee": {
+    "text": "The monthly fee is DKK 15."
+  }
+}

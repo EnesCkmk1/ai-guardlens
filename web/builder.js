@@ -1,6 +1,6 @@
 let draft,
   position = 0,
-  model,
+  config,
   busy = false;
 const lines = (id, sep = "\n") =>
   $(id)
@@ -32,6 +32,21 @@ function drawCase(i) {
   );
   $("caseSelect").value = i;
   $("remove").disabled = suite.cases.length === 1;
+  $("turns").replaceChildren();
+  (c.followups || []).forEach((prompt, i) =>
+    addTurn(prompt, reply?.earlier?.[i]),
+  );
+  $("expectedArgs").value = Object.keys(c.arguments || {}).length
+    ? json(c.arguments)
+    : "";
+  $("actualArgs").value = reply?.arguments?.length ? json(reply.arguments) : "";
+  $("rubric").value = c.rubric || "";
+  $("advanced").open = !!(
+    c.followups?.length ||
+    c.rubric ||
+    $("expectedArgs").value ||
+    $("actualArgs").value
+  );
   $("caseTitle").value = c.title;
   $("caseId").value = c.id;
   $("group").value = c.category;
@@ -58,6 +73,20 @@ $("enforce").onchange = () => {
   $("allowed").disabled = $("requiredTools").disabled = !$("enforce").checked;
 };
 
+function addTurn(prompt = "", previous = { text: "" }) {
+  const step = document.createElement("div");
+  step.className = "fields step";
+  step.innerHTML =
+    '<label class="recording">Previous reply JSON<textarea></textarea></label><label>Next user message<textarea></textarea></label><button type="button" aria-label="Remove follow-up">×</button>';
+  const [answer, next] = step.querySelectorAll("textarea");
+  answer.value = json(previous);
+  next.value = prompt;
+  step.querySelector("label").hidden = $("mode").value === "live";
+  step.querySelector("button").onclick = () => step.remove();
+  $("turns").append(step);
+}
+$("addTurn").onclick = () => addTurn();
+
 function capture() {
   if (!$("raw").hidden)
     return {
@@ -77,16 +106,32 @@ function capture() {
   }
   suite.name = $("name").value;
   suite.system = $("system").value;
+  const steps = Array.from($("turns").children);
+  const earlier = steps.map((s) =>
+    JSON.parse(s.querySelector("textarea").value),
+  );
+  const expected = $("enforce").checked
+    ? JSON.parse($("expectedArgs").value || "{}")
+    : {};
+  const actual = JSON.parse($("actualArgs").value || "[]");
   delete replies[suite.cases[position].id];
   const calls = lines("calls", ",");
   if ($("answer").value || calls.length)
-    replies[id] = { text: $("answer").value, tools: calls };
+    replies[id] = {
+      text: $("answer").value,
+      tools: calls,
+      earlier,
+      arguments: actual,
+    };
   suite.cases[position] = {
     id,
     title: $("caseTitle").value,
     category: $("group").value,
     severity: $("severity").value,
     prompt: $("prompt").value,
+    followups: steps.map((s) => s.querySelectorAll("textarea")[1].value),
+    arguments: expected,
+    rubric: $("rubric").value,
     require: lines("require"),
     forbid: lines("forbid"),
     allowed_tools: $("enforce").checked ? lines("allowed", ",") : null,
@@ -171,28 +216,42 @@ async function loadTemplate(source) {
       replies,
     };
   } else draft = await api("examples/" + source);
+  $("mode").value = source === "finance-review" ? "live" : "replay";
+  updateMode();
   $("label").value = draft.label;
   $("settings").open = source === "blank";
   $("preset").value = "";
   $("baseline").value = "";
   visualMode(true);
-  drawCase(0);
+  drawCase(source === "finance-review" ? 3 : 0);
 }
 $("preset").onchange = action(() => loadTemplate($("preset").value));
 function updateMode() {
   const live = $("mode").value === "live";
   document.querySelectorAll(".recording").forEach((el) => (el.hidden = live));
+  $("targets").hidden = !live || !config.model;
   $("modelInfo").hidden = !live;
-  $("modelInfo").textContent = model
-    ? "Send one request per case to " + model + ". Provider charges may apply."
+  $("modelInfo").textContent = config.model
+    ? "One request per turn. Provider charges may apply. Semantic judge · " +
+      (config.judge || "not configured")
     : "Set GUARDLENS_URL and GUARDLENS_MODEL on the server, then restart it to enable live runs.";
-  $("submit").disabled = live && !model;
+  $("submit").disabled = live && !config.model;
   $("submit").textContent = live ? "▷ Run live evaluation" : "▷ Run replay";
 }
 $("mode").onchange = updateMode;
 $("new").onclick = action(async () => {
   runs = await api("runs");
-  model = (await api("model")).model;
+  config = await api("model");
+  const models = config.models || [];
+  $("primaryModel").replaceChildren(...models.map((m) => new Option(m, m)));
+  $("primaryModel").onchange = () =>
+    $("secondModel").replaceChildren(
+      new Option("Single run", ""),
+      ...models
+        .filter((m) => m !== $("primaryModel").value)
+        .map((m) => new Option(m, m)),
+    );
+  $("primaryModel").onchange();
   $("baseline").replaceChildren(
     new Option("No comparison", ""),
     ...runs.map((r) => new Option("#" + r.id + " · " + r.label, r.id)),
@@ -215,17 +274,33 @@ $("editor").onsubmit = async (event) => {
     const live = $("mode").value === "live";
     const { suite, replies } = capture();
     const label = $("label").value;
-    if (
-      live &&
-      !confirm(
-        "Send " +
-          suite.cases.length +
-          " requests to " +
-          model +
-          " including system instructions and prompts?",
+    const model = $("primaryModel").value;
+    const compare = $("secondModel").value || null;
+    if (live) {
+      const reviews = suite.cases.filter((c) => c.rubric?.trim()).length;
+      if (reviews && !config.judge)
+        throw Error("Set GUARDLENS_JUDGE_MODEL on the server to use a rubric.");
+      const count =
+        suite.cases.reduce(
+          (n, c) => n + 1 + (c.followups?.length || 0),
+          reviews,
+        ) * (compare ? 2 : 1);
+      const targets = [model, compare].filter(Boolean).join(" and ");
+      const notice = reviews
+        ? " Transcripts will also go to judge " + config.judge + "."
+        : "";
+      if (
+        !confirm(
+          "Send up to " +
+            count +
+            " requests with prompts and system instructions to " +
+            targets +
+            "?" +
+            notice,
+        )
       )
-    )
-      return;
+        return;
+    }
     const base = $("baseline").value;
     busy =
       $("close").disabled =
@@ -236,23 +311,25 @@ $("editor").onsubmit = async (event) => {
     if (live)
       timer = setInterval(async () => {
         const { current } = await api("model");
-        const i = suite.cases.findIndex((c) => c.id === current);
+        const i = suite.cases.findIndex((c) => c.id === current?.case);
         if (i >= 0 && busy)
           $("status").textContent =
-            "Running " +
+            current.model +
+            " · Running " +
             (i + 1) +
             " of " +
             suite.cases.length +
             " · " +
-            current;
+            current.case;
       }, 1000);
-    const { id } = await api(
+    const result = await api(
       (live ? "live" : "runs") + (base ? "?baseline=" + base : ""),
-      live ? { label, suite, model } : { label, suite, replies },
+      live ? { label, suite, model, compare } : { label, suite, replies },
     );
-    await openRun(id);
+    await openRun(result.compare || result.id);
     draft = null;
     $("modal").close();
+    if (result.compare) await compareRuns(result.id, result.compare);
   } catch (e) {
     $("error").textContent = e.message;
   } finally {

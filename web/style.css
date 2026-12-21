@@ -517,3 +517,114 @@ h1 {
     gap: 5px;
   }
 }
+#comparison > p {
+  margin: 12px 0;
+}
+#matrix {
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+#matrix .scores button {
+  flex: 1;
+  text-align: left;
+  padding: 14px;
+  border: 1px solid var(--line);
+  width: 100%;
+}
+#matrix .scores button:hover {
+  border-color: var(--accent);
+}
+#matrix .scores strong {
+  display: block;
+  font-size: 21px;
+}
+#matrix .line label {
+  flex: none;
+}
+#matrix .line input {
+  display: inline;
+  width: auto;
+  accent-color: var(--accent);
+}
+#matrix h3 {
+  margin: 10px 0;
+}
+#matrix details {
+  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 11px 0;
+}
+#matrix details summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#matrix details summary b {
+  flex: 1;
+  color: #eef0fa;
+  font-weight: 500;
+}
+#matrix details summary b:before {
+  content: "› ";
+  color: var(--accent);
+}
+#matrix details[open] summary b:before {
+  content: "⌄ ";
+}
+#matrix details summary:hover b {
+  color: var(--accent);
+}
+#matrix details .fields {
+  align-items: flex-start;
+}
+#matrix section {
+  flex: 1;
+  min-width: 0;
+}
+#matrix section p {
+  margin-top: 8px;
+}
+#matrix blockquote,
+#matrix pre {
+  color: #eef0fa;
+}
+#visual #advanced {
+  margin-top: 14px;
+}
+#visual .step {
+  align-items: center;
+}
+#visual .step textarea {
+  height: 94px;
+}
+#visual #advanced textarea {
+  font-family: monospace;
+}
+#evidence .check span {
+  text-align: right;
+}
+.actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 740px) {
+  #matrix .scores {
+    display: flex;
+  }
+  #matrix .scores button {
+    min-width: 0;
+    padding: 8px;
+  }
+  #matrix .scores strong {
+    font-size: 15px;
+  }
+  #matrix section + section {
+    border-top: 2px solid var(--accent);
+    margin-top: 12px;
+  }
+  #matrix details summary {
+    gap: 6px;
+  }
+  #comparison .line {
+    gap: 5px;
+  }
+}

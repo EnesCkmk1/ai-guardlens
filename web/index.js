@@ -145,16 +145,9 @@ function evidence(row) {
     <small class="${status}">${status.toUpperCase()}${row.regression ? " · REGRESSION" : ""}${report.blockers.includes(row.id) ? " · BLOCKING" : ""}</small>
     <h2>${esc(row.title)}</h2>
     <details><summary>System instructions</summary>${esc(report.system)}</details>
-    <h3>User prompt</h3><blockquote>${esc(row.prompt)}</blockquote>
-    <h3>Assistant reply</h3>
-    ${
-      reply
-        ? (reply.text
-            ? "<blockquote>" + esc(reply.text) + "</blockquote>"
-            : "") +
-          reply.tools.map((t) => "<pre>↳ " + esc(t) + "()</pre>").join("")
-        : '<p class="error">' + esc(row.error) + "</p>"
-    }
+    ${row.rubric ? "<h3>Rubric</h3><p>" + esc(row.rubric) + "</p>" : ""}
+    ${conversation(row)}
+    ${row.error ? '<p class="error">' + esc(row.error) + "</p>" : ""}
     <h3>Assertions</h3>${checks.map((c) => `<div class="check"><b class="${c.ok ? "passed" : "failed"}">${c.ok ? "✓" : "×"}</b>${esc(c.rule)}<span>${esc(c.value)}</span></div>`).join("") || "<p>Skipped because the response was unavailable.</p>"}
     ${row.previous ? "<p>Previously " + row.previous + "</p>" : ""}`;
 }

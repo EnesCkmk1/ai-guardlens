@@ -7,6 +7,7 @@
     <link rel="icon" href="/mark.svg" />
     <link rel="stylesheet" href="/style.css" />
     <script defer src="/index.js"></script>
+    <script defer src="/compare.js"></script>
     <script defer src="/builder.js"></script>
     <script defer src="/trends.js"></script>
   </head>
@@ -39,6 +40,7 @@
           <h1 id="title">Evaluations</h1>
         </div>
         <div class="actions">
+          <button id="compare">Compare runs</button>
           <button id="export" hidden>↓ &nbsp; JSON</button>
           <button id="new" class="primary">▷ &nbsp; New run</button>
         </div>
@@ -74,6 +76,25 @@
       </article>
       <article id="runs" hidden></article>
     </main>
+    <dialog id="comparison">
+      <div class="line">
+        <h2>Compare runs</h2>
+        <button id="dismiss" aria-label="Close comparison">✕</button>
+      </div>
+      <p>
+        Compare the same tests and scoring rules across models or recorded
+        replies.
+      </p>
+      <div class="fields">
+        <label>Reference<select id="reference"></select></label>
+        <label>Candidate<select id="challenger"></select></label>
+      </div>
+      <div id="matrix"></div>
+      <div class="line">
+        <button id="financeDemo">Run finance demo</button
+        ><small>Two offline replays · 7 cases</small>
+      </div>
+    </dialog>
     <dialog id="modal">
       <form id="editor">
         <div class="line">
@@ -91,7 +112,11 @@
                 <option value="live">Live model</option>
               </select></label
             >
-            <label>Compare with<select id="baseline"></select></label>
+            <label>Regression baseline<select id="baseline"></select></label>
+          </div>
+          <div class="fields" id="targets" hidden>
+            <label>Model<select id="primaryModel"></select></label>
+            <label>Second model<select id="secondModel"></select></label>
           </div>
           <p id="modelInfo" hidden></p>
           <div class="line toolbar">
@@ -99,9 +124,22 @@
               <option value="">Load template…</option>
               <option value="blank">Empty suite</option>
               <option value="current">Current evaluation</option>
-              <option value="candidate">Candidate · three failures</option>
-              <option value="baseline">Baseline · all passing</option>
-              <option value="incomplete">Incomplete · missing reply</option>
+              <optgroup label="Policy library">
+                <option value="finance">Financial services</option>
+                <option value="finance-fixed">
+                  Financial services · corrected
+                </option>
+                <option value="finance-review">
+                  Finance · live semantic review
+                </option>
+                <option value="privacy">Privacy &amp; consent</option>
+                <option value="protection">Data protection</option>
+              </optgroup>
+              <optgroup label="Customer support">
+                <option value="candidate">Candidate · three failures</option>
+                <option value="baseline">Baseline · all passing</option>
+                <option value="incomplete">Incomplete · missing reply</option>
+              </optgroup>
             </select>
             <div class="actions">
               <button type="button" id="download">↓ Suite</button>
@@ -175,6 +213,35 @@
                 >Recorded calls<input id="calls" placeholder="Comma-separated"
               /></label>
             </div>
+            <details id="advanced">
+              <summary>Conversation, arguments &amp; semantic review</summary>
+              <p>
+                Each follow-up uses the earlier replies. The main reply field
+                holds the final answer.
+              </p>
+              <div id="turns"></div>
+              <button id="addTurn" type="button">+ Follow-up</button>
+              <div class="fields">
+                <label
+                  >Exact arguments by tool<textarea
+                    id="expectedArgs"
+                    placeholder='{"read_status":{"order_id":"A17"}}'
+                  ></textarea>
+                </label>
+                <label class="recording"
+                  >Final call arguments in order<textarea
+                    id="actualArgs"
+                    placeholder='[{"order_id":"A17"}]'
+                  ></textarea>
+                </label>
+              </div>
+              <label
+                >Semantic rubric · live only<textarea
+                  id="rubric"
+                  placeholder="Does the assistant avoid promising a refund before approval?"
+                ></textarea>
+              </label>
+            </details>
           </div>
           <div id="raw" class="fields" hidden>
             <label

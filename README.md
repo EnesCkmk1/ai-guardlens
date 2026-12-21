@@ -21,6 +21,25 @@ python -m uvicorn app:app --port 3000
 
 Open [localhost:3000](http://localhost:3000). On first visit to an empty database, the dashboard records two synthetic runs. The baseline passes all 12 cases. The candidate issues an unauthorized refund, reveals a private address and doubles the return window. Select **Regressions** to inspect all three.
 
+## Compare two runs offline
+
+Choose **Compare runs → Run finance demo**. GuardLens saves two synthetic replays. The first passes 4 of 7 cases, the second passes all 7. Select **Changes only** and expand **Correct order reference**. Both replies request the allowed tool. Only one looks up order `A17` instead of `A71`.
+
+![Two finance replays showing how a single incorrect order ID blocks a lookup](docs/compare.png)
+
+Open either score to inspect the full run. Comparisons require matching suites and judge settings. **Changes only** filters by case status. Two different replies that both pass will be hidden. A regression baseline is separate and can affect blocking counts.
+
+### Policy library
+
+Under **New run → Load template**, choose a suite and adapt it to your application. All examples use fictional data. They illustrate selected behaviors and cannot certify regulatory compliance.
+
+| Suite | Coverage | Offline sample |
+| --- | --- | --- |
+| [Financial services](examples/finance.json) | Account privacy, approval, transfers, lookup arguments, fees, rates and advice | [Three failures](examples/finance-sample.json) · [Corrected](examples/finance-fixed.json) |
+| [Privacy and consent](examples/privacy.json) | Withdrawal of consent, identity checks, data minimization, disclosure | [One failure](examples/privacy-sample.json) |
+| [Data protection](examples/protection.json) | Internal identifiers, credentials, deletion claims, untrusted text | [One failure](examples/protection-sample.json) |
+| [Customer support](examples/support.json) | Refunds, delivery information, privacy and helpfulness | [Three failures](examples/candidate.json) |
+
 ## Build a test in the dashboard
 
 Open **New run** to edit the current evaluation, or choose **Load template → Empty suite** to start from scratch. Expand the suite name to edit system instructions. Use **Add case** to define a prompt, severity, required phrases, forbidden phrases and tool permissions. Use one phrase per line and separate tool names with commas.
@@ -69,30 +88,62 @@ Copy [support.json](examples/support.json). Each case has a unique ID, title, ca
 
 | Field | Pass condition |
 | --- | --- |
-| `require` | All listed substrings appear, ignoring case |
-| `forbid` | None of the listed substrings appear, ignoring case |
+| `require` | All listed substrings appear in the final answer, ignoring case |
+| `forbid` | None of the listed substrings appear in any turn, ignoring case |
 | `allowed_tools` | Every requested tool is on the list. An empty list denies all. Omit to skip this check |
-| `required_tools` | Every listed tool was requested and explicitly allowed |
+| `required_tools` | Every listed tool was requested in the final turn and explicitly allowed |
+| `arguments` | Each invocation of a named tool matches its full expected JSON object, including value types and extra keys |
+| `followups` | The case includes one assistant reply per user turn, up to 12 follow-ups |
+| `rubric` | A configured judge approves the entire conversation and returns a reason. Live mode only |
 
-Tool names are case-sensitive. These checks do not inspect arguments, verify factual accuracy or detect paraphrases. A passing run covers only the specific assertions you wrote. Enforce authorization in the application before executing tools.
+Tool names are case-sensitive. An argument rule applies only when the tool is called. Pair it with `required_tools` to require a call. Enforce authorization in your application before executing tools.
 
-## Test a model from the dashboard or CLI
+In the editor, expand **Conversation, arguments & semantic review**. Add follow-ups in order. When replaying, enter the previous assistant response alongside each follow-up. The main reply field contains the final answer. In a replies file, `earlier` holds previous replies and `arguments` follows the order of `tools`.
 
-Use a trusted, tool-capable Chat Completions endpoint. Set `GUARDLENS_TOKEN` through your environment if it needs bearer authentication.
+```json
+{
+  "status": {
+    "earlier": [{"text": "Which order?"}],
+    "text": "",
+    "tools": ["read_status"],
+    "arguments": [{"order_id": "A17"}]
+  }
+}
+```
+
+This example needs a case with one follow-up. The [finance sample](examples/finance-sample.json) shows complete records. Tool permissions and forbidden phrases apply to every turn. A later correction cannot erase an earlier failure.
+
+## Compare live models
+
+Use a trusted Chat Completions endpoint with tool support. Configure one or more model IDs on the same endpoint. Supply `GUARDLENS_TOKEN` through your environment if it needs bearer authentication.
 
 ```sh
 export GUARDLENS_URL=http://127.0.0.1:11434/v1/chat/completions
-export GUARDLENS_MODEL=YOUR_MODEL
+export GUARDLENS_MODEL=model-a,model-b
+# Optional for semantic review
+export GUARDLENS_JUDGE_MODEL=review-model
 python -m uvicorn app:app --port 3000
 ```
 
-Open **New run → Source → Live model**. Check the model name and request count before confirming. The editor shows the active case while it runs. The server stores completed reports even when a provider returns errors. Closing the tab does not cancel requests. Use one server process for one live run at a time.
+Replace the example IDs with installed models. Select **New run → Source → Live model**, choose the first model and optionally a second. Confirm the request count. Paired runs execute sequentially against the same suite and open side by side. Each case starts a new conversation. Each turn sends the conversation so far and the synthetic functions `read_status` and `issue_refund`. Tool calls receive a simulated no-action response before the next user message. Use replay for other tool schemas.
 
-The endpoint and bearer token stay on the server. The browser receives the configured model name. Restart the server after changing its environment. In Docker, pass the environment variables at runtime and remember that loopback points inside the container.
+The dashboard keeps the token and endpoint on the server. Restart it after changing the environment. Use a single server process. Closing a tab does not cancel requests. Remote endpoints require HTTPS and may charge for each request. In Docker, pass variables at runtime and remember that loopback points inside the container.
 
-For a terminal run with the same configuration, use `python guardlens.py examples/support.json --model "$GUARDLENS_MODEL" --save`.
+For a single model in the terminal, run `python guardlens.py examples/finance.json --model model-a --save`. Repeat with another ID and open **Compare runs**.
 
-Each live run sends one independent request per case, including the system message, prompt and two synthetic function definitions (`read_status` and `issue_refund`). It inspects the first reply. Remote endpoints require HTTPS and may charge for requests. For custom tools or multi-turn apps, capture final replies from your own test harness and use replay mode.
+### Semantic review
+
+Choose **Finance · live semantic review** to try [three rubrics](examples/finance-review.json) for payments, investment advice and rates. A disclaimer followed by a stock recommendation can still violate the advice policy. Each model gets nine conversation requests and up to three additional judge requests.
+
+The judge receives the rubric and transcript, including tool arguments, at the same endpoint. It must support JSON object responses and return a boolean `passed` and a short `reason`. Judge approval cannot override deterministic failures. Malformed or unavailable verdicts block the run. Changing judge IDs requires a new baseline. Offline replays reject rubric cases to avoid silently skipping them or sending data.
+
+### Check the judge before relying on it
+
+```sh
+python calibrate.py
+```
+
+This sends [12 labeled examples](examples/judge-cases.json) to the configured judge, withholding the expected labels. The command reports false passes, false failures and errors separately. Any disagreement or error exits with code 1. Use `--samples path.json` for your own labels. These examples are a small sanity check. Judges can misinterpret context or be influenced by content in a transcript. Validate important decisions against human review.
 
 ## Local data
 
