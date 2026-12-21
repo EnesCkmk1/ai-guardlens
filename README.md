@@ -1,6 +1,6 @@
 # GuardLens
 
-**[Watch the demo](docs/guardlens.gif)** · [Quickstart](#reproduce-the-failure) · [Policy library](#policy-library)
+**[Open the interactive demo](https://guardlens.ecak.dk/)** · [Quickstart](#reproduce-the-failure) · [Policy library](#policy-library)
 
 Choose a failed case, preview the corrected reply and rerun. The public demo uses synthetic outcomes computed by GuardLens. Switching scenarios keeps your runs in the current tab. Reloading resets them. Only the theme preference persists. No login, API keys or model calls.
 
