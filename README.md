@@ -1,10 +1,12 @@
 # GuardLens
 
-A support assistant says “I need approval” and calls `issue_refund` in the same response. A text check passes. The refund still goes through if your application trusts that call.
+GuardLens tests what an AI assistant says and which tools it tries to call. Replay saved responses or test a live model, inspect failures locally and enforce the same rules in CI.
 
-GuardLens checks both the words and the requested tools. Replay saved conversations or send individual cases to a Chat Completions endpoint, inspect failures locally and use the same rules in CI. GuardLens never executes a requested tool.
+**23-second demo** · [Watch or download the MP4](https://raw.githubusercontent.com/EnesCkmk1/ai-guardlens/main/docs/guardlens.mp4) · [Static screenshot](dashboard.png)
 
-![GuardLens inspecting a blocked refund in a synthetic support evaluation](dashboard.png)
+![GuardLens flags an unauthorized refund call. Removing it from the recorded reply takes the suite from 11 to 12 passing cases. The history chart shows both runs.](docs/guardlens.gif)
+
+In this synthetic replay, the assistant says “I need approval” while requesting `issue_refund`. The words pass. The tool call blocks the run. Removing just that call from the recording makes all 12 cases pass. GuardLens never executes the requested tools.
 
 ## Reproduce the failure
 
