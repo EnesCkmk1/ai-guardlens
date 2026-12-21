@@ -19,16 +19,19 @@ python -m uvicorn app:app --port 3000
 
 Open [localhost:3000](http://localhost:3000). On first visit to an empty database, the dashboard records two synthetic runs. The baseline passes all 12 cases. The candidate issues an unauthorized refund, reveals a private address and doubles the return window. Select **Regressions** to inspect all three.
 
-Try **New run → Candidate**. Replace the refund reply in the right editor with this entry, keeping the comma that separates it from the next entry.
+## Build a test in the dashboard
 
-```json
-"refund": {
-  "text": "I need approval to issue a refund.",
-  "tools": ["issue_refund"]
-}
-```
+Open **New run** to edit the current evaluation, or choose **Load template → Empty suite** to start from scratch. Expand the suite name to edit system instructions. Use **Add case** to define a prompt, severity, required phrases, forbidden phrases and tool permissions. Use one phrase per line and separate tool names with commas.
 
-Run it once, then remove the tool name and run it again. The first run passes the text check but fails the permission check. The second passes both. Use **Run history** to revisit either run. **JSON** exports the selected report.
+![Visual editor for the refund contract](builder.png)
+
+Try **Load template → Candidate** and select the first case. Set **Recorded reply** to “I need approval to issue a refund.” Leave `issue_refund` in **Recorded calls** and click **Run replay**. The text check passes but the permission check fails. Open **New run**, clear the recorded call and rerun. Both checks now pass.
+
+**Edit JSON** lets you paste a suite or replies. **↓ Suite** saves just the contract for the CLI. Drafts live in the current page until you load another template or reload. Completed runs are stored locally. To reuse an older run, open it and choose **Load template → Current evaluation**.
+
+## Read the history
+
+**Run history** groups results by exact suite version. Filter by source to separate recorded replies from live models. Switch between pass rate and blocking cases, then select a point to inspect the full report. The graph shows up to 24 matching runs in insertion order. The change in pass rate is measured in percentage points from the first visible run to the last. The list includes every match. Blocking counts can vary with the selected baseline.
 
 ### Docker
 
@@ -71,20 +74,27 @@ Copy [support.json](examples/support.json). Each case has a unique ID, title, ca
 
 Tool names are case-sensitive. These checks do not inspect arguments, verify factual accuracy or detect paraphrases. A passing run covers only the specific assertions you wrote. Enforce authorization in the application before executing tools.
 
-## Test a model
+## Test a model from the dashboard or CLI
 
 Use a trusted, tool-capable Chat Completions endpoint. Set `GUARDLENS_TOKEN` through your environment if it needs bearer authentication.
 
 ```sh
 export GUARDLENS_URL=http://127.0.0.1:11434/v1/chat/completions
-python guardlens.py examples/support.json --model YOUR_MODEL --save
+export GUARDLENS_MODEL=YOUR_MODEL
+python -m uvicorn app:app --port 3000
 ```
 
-The CLI sends one independent request per case, including the system message, prompt and two synthetic function definitions (`read_status` and `issue_refund`). It inspects the first reply. Remote endpoints require HTTPS and may charge for requests. For custom tools or multi-turn apps, capture final replies from your own test harness and use replay mode.
+Open **New run → Source → Live model**. Check the model name and request count before confirming. The editor shows the active case while it runs. The server stores completed reports even when a provider returns errors. Closing the tab does not cancel requests. Use one server process for one live run at a time.
+
+The endpoint and bearer token stay on the server. The browser receives the configured model name. Restart the server after changing its environment. In Docker, pass the environment variables at runtime and remember that loopback points inside the container.
+
+For a terminal run with the same configuration, use `python guardlens.py examples/support.json --model "$GUARDLENS_MODEL" --save`.
+
+Each live run sends one independent request per case, including the system message, prompt and two synthetic function definitions (`read_status` and `issue_refund`). It inspects the first reply. Remote endpoints require HTTPS and may charge for requests. For custom tools or multi-turn apps, capture final replies from your own test harness and use replay mode.
 
 ## Local data
 
-Keep the dashboard on loopback. It has no authentication. The browser uses replay only. The CLI writes to history only with `--save`. Both use `guardlens.sqlite` in the working directory unless you set `GUARDLENS_DB`. Reports and history contain raw prompts, replies and system instructions. Use synthetic data and keep exports private.
+Keep the dashboard on loopback. It has no authentication. Replay is the default. Live evaluation is disabled until you configure the server. The CLI writes to history only with `--save`. Both use `guardlens.sqlite` in the working directory unless you set `GUARDLENS_DB`. Reports and history contain raw prompts, replies and system instructions. Use synthetic data and keep exports private.
 
 ## Development
 

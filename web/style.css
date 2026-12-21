@@ -419,3 +419,101 @@ textarea {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+#controls {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+#visual textarea {
+  height: 68px;
+  font: inherit;
+  color: white;
+}
+#visual #system {
+  height: 100px;
+}
+#visual details,
+.toolbar {
+  border-bottom: 1px solid var(--line);
+  margin: 0 0 14px;
+  padding: 10px 0;
+}
+#visual summary {
+  color: var(--accent);
+}
+#caseSelect {
+  flex: 1;
+  min-width: 155px;
+}
+.checkTools input {
+  width: auto;
+  display: inline;
+  accent-color: var(--accent);
+}
+#editor input,
+#editor select,
+#editor textarea {
+  padding: 7px 10px;
+}
+#editor .fields {
+  align-items: start;
+}
+#editor .line {
+  gap: 6px;
+}
+#editor button {
+  padding: 7px 11px;
+}
+#editor #submit {
+  padding: 11px 20px;
+}
+button:disabled,
+fieldset:disabled {
+  opacity: 0.55;
+}
+#status,
+#modelInfo {
+  color: var(--accent);
+}
+#trends {
+  margin-top: 22px;
+  padding: 20px;
+}
+#trends .line {
+  padding: 0 0 12px;
+}
+#chart strong {
+  font-size: 26px;
+}
+#chart text {
+  fill: var(--soft);
+  font: 11px monospace;
+}
+#chart g {
+  cursor: pointer;
+}
+#chart g:hover circle:first-child,
+#chart g:focus circle:first-child {
+  fill: white;
+}
+#chart p,
+#editor p,
+#eyebrow,
+h1 {
+  overflow-wrap: anywhere;
+}
+#remove {
+  color: var(--red);
+}
+@media (max-width: 740px) {
+  dialog {
+    padding: 14px;
+  }
+  #trends {
+    padding: 12px;
+  }
+  #editor .actions {
+    gap: 5px;
+  }
+}

@@ -1,13 +1,17 @@
-"""Loopback dashboard. All HTTP evaluation uses supplied recordings only."""
+"""Loopback dashboard. Live evaluation requires server-side configuration."""
 import json
+import os
 from contextlib import closing
+from threading import Lock
+
+from pydantic import Field
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
-from guardlens import ROOT, Replay, database, example, recorded, save
+from guardlens import ROOT, Replay, Strict, Suite, database, endpoint, evaluate_model, example, recorded, save
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
@@ -34,11 +38,13 @@ def preset(name: str):
 @app.get("/api/runs")
 def history():
     with closing(database()) as db:
-        return [dict(id=i, name=n, label=l, created=d, passed=p, total=t, blocked=b)
-                for i,n,l,d,p,t,b in db.execute("""
+        return [dict(id=i, name=n, label=l, created=d, passed=p, total=t, blocked=b,
+                     signature=s, model=m)
+                for i,n,l,d,p,t,b,s,m in db.execute("""
                 SELECT id, json_extract(body,'$.name'), json_extract(body,'$.label'),
                 json_extract(body,'$.created'), json_extract(body,'$.passed'),
-                json_array_length(body,'$.results'), json_array_length(body,'$.blockers')
+                json_array_length(body,'$.results'), json_array_length(body,'$.blockers'),
+                json_extract(body,'$.signature'), json_extract(body,'$.model')
                 FROM runs ORDER BY id DESC""")]
 
 
@@ -51,6 +57,11 @@ def fetch(run_id: int):
         return json.loads(row[0])
 
 
+@app.post("/api/validate")
+def validate(data: Replay):
+    return data
+
+
 @app.post("/api/runs")
 def replay(data: Replay, baseline: int | None = None):
     prior = fetch(baseline) if baseline is not None else None
@@ -60,6 +71,50 @@ def replay(data: Replay, baseline: int | None = None):
         raise HTTPException(422, str(exc)) from exc
     with closing(database()) as db:
         return {"id": save(db, report)}
+
+
+class LiveRun(Strict):
+    label: str = Field(min_length=1, max_length=120)
+    suite: Suite
+    model: str
+
+
+live_lock = Lock()
+current = None
+
+
+@app.get("/api/model")
+def configuration():
+    try:
+        endpoint()
+    except ValueError:
+        return {"model": None}
+    return {"model": os.getenv("GUARDLENS_MODEL", "").strip() or None, "current": current}
+
+
+@app.post("/api/live")
+def run_model(data: LiveRun, baseline: int | None = None):
+    global current
+    model = configuration()["model"]
+    if not model or model != data.model:
+        raise HTTPException(409, "Check the configured model and reopen the editor.")
+    prior = fetch(baseline) if baseline is not None else None
+    if not live_lock.acquire(blocking=False):
+        raise HTTPException(409, "A live evaluation is already running.")
+
+    def progress(case):
+        global current
+        current = case.id
+
+    try:
+        report = evaluate_model(data.suite, data.label, model, prior, progress)
+        with closing(database()) as db:
+            return {"id": save(db, report)}
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    finally:
+        current = None
+        live_lock.release()
 
 
 app.mount("/", StaticFiles(directory=ROOT / "web", html=True))

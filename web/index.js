@@ -43,7 +43,7 @@ window.addEventListener("unhandledrejection", (event) => {
 
 function view(history) {
   $("report").hidden = $("export").hidden = history;
-  $("runs").hidden = !history;
+  $("runs").hidden = $("trends").hidden = !history;
   $("overview").classList.toggle("active", !history);
   $("history").classList.toggle("active", history);
   $("notice").textContent = "";
@@ -61,7 +61,14 @@ async function openRun(id) {
   const regressions = results.filter((r) => r.regression).length;
   $("title").textContent = name;
   $("eyebrow").textContent =
-    "RUN #" + id + "   /   " + label + "   /   " + date(created);
+    "RUN #" +
+    id +
+    "   /   " +
+    (report.model || "Replay") +
+    "   /   " +
+    label +
+    "   /   " +
+    date(created);
   $("summary").innerHTML = `
     <div><h3>Pass rate</h3><div class="score">
       <svg viewBox="0 0 110 110" role="img" aria-label="${percent}% passed">
@@ -161,16 +168,19 @@ $("history").onclick = async () => {
   view(true);
   $("title").textContent = "Run history";
   $("eyebrow").textContent = "LOCAL DATABASE";
+  showTrends();
+};
+function showEntries(entries) {
   $("runs").replaceChildren();
-  for (const r of runs) {
+  for (const r of entries) {
     const button = document.createElement("button");
     button.className = "entry";
-    button.innerHTML = `<div><b>#${r.id} · ${esc(r.name)} / ${esc(r.label)}</b><small>${date(r.created)}</small></div>
+    button.innerHTML = `<div><b>#${r.id} · ${esc(r.name)} / ${esc(r.label)}</b> · ${esc(r.model || "Replay")}<small>${date(r.created)}</small></div>
       <span>${r.passed}/${r.total}</span><b class="${r.blocked ? "failed" : "passed"}">${r.blocked ? "Blocked" : "Clear"}</b> ›`;
     button.onclick = () => openRun(r.id);
     $("runs").append(button);
   }
-};
+}
 $("export").onclick = () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
@@ -180,47 +190,6 @@ $("export").onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
-async function loadPreset() {
-  const data = await api("examples/" + $("preset").value);
-  $("label").value = data.label;
-  $("suite").value = json(data.suite);
-  $("replies").value = json(data.replies);
-}
-$("preset").onchange = loadPreset;
-$("new").onclick = async () => {
-  runs = await api("runs");
-  $("baseline").innerHTML =
-    '<option value="">No comparison</option>' +
-    runs
-      .map((r) => `<option value="${r.id}">#${r.id} · ${esc(r.label)}</option>`)
-      .join("");
-  $("error").textContent = "";
-  if (!$("suite").value) await loadPreset();
-  $("modal").showModal();
-};
-$("close").onclick = () => $("modal").close();
-$("editor").onsubmit = async (event) => {
-  event.preventDefault();
-  $("submit").disabled = true;
-  try {
-    const baseline = $("baseline").value;
-    const { id } = await api(
-      "runs" + (baseline ? "?baseline=" + baseline : ""),
-      {
-        label: $("label").value,
-        suite: JSON.parse($("suite").value),
-        replies: JSON.parse($("replies").value),
-      },
-    );
-    $("modal").close();
-    await openRun(id);
-  } catch (e) {
-    $("error").textContent = e.message;
-  } finally {
-    $("submit").disabled = false;
-  }
-};
-
 async function init() {
   runs = await api("runs");
   if (runs.length) return openRun(runs[0].id);

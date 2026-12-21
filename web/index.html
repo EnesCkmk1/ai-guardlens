@@ -7,6 +7,8 @@
     <link rel="icon" href="/mark.svg" />
     <link rel="stylesheet" href="/style.css" />
     <script defer src="/index.js"></script>
+    <script defer src="/builder.js"></script>
+    <script defer src="/trends.js"></script>
   </head>
   <body>
     <header>
@@ -56,6 +58,20 @@
           <article id="evidence"></article>
         </div>
       </section>
+      <article id="trends" hidden>
+        <div class="line">
+          <h2>Run trends</h2>
+          <select id="series" aria-label="Suite version"></select>
+        </div>
+        <div class="line">
+          <select id="target" aria-label="Run source"></select>
+          <select id="metric" aria-label="Chart metric">
+            <option>Pass rate</option>
+            <option>Blocking cases</option>
+          </select>
+        </div>
+        <div id="chart"></div>
+      </article>
       <article id="runs" hidden></article>
     </main>
     <dialog id="modal">
@@ -64,39 +80,117 @@
           <h2>New evaluation</h2>
           <button type="button" id="close" aria-label="Close">✕</button>
         </div>
-        <p>
-          Replay recorded replies against a suite. Runs stay in your local
-          database.
-        </p>
-        <div class="fields">
-          <label
-            >Example<select id="preset">
+        <fieldset id="controls">
+          <div class="fields">
+            <label
+              >Run label<input id="label" required maxlength="120"
+            /></label>
+            <label
+              >Source<select id="mode">
+                <option value="replay">Recorded replies</option>
+                <option value="live">Live model</option>
+              </select></label
+            >
+            <label>Compare with<select id="baseline"></select></label>
+          </div>
+          <p id="modelInfo" hidden></p>
+          <div class="line toolbar">
+            <select aria-label="Load template" id="preset">
+              <option value="">Load template…</option>
+              <option value="blank">Empty suite</option>
+              <option value="current">Current evaluation</option>
               <option value="candidate">Candidate · three failures</option>
               <option value="baseline">Baseline · all passing</option>
               <option value="incomplete">Incomplete · missing reply</option>
-            </select></label
-          >
-          <label>Compare with<select id="baseline"></select></label>
-        </div>
-        <label>Run label<input id="label" required maxlength="120" /></label>
-        <div class="fields">
-          <label
-            >Suite JSON<textarea
-              id="suite"
-              required
-              spellcheck="false"
-            ></textarea>
-          </label>
-          <label
-            >Replies by case ID<textarea
-              id="replies"
-              required
-              spellcheck="false"
-            ></textarea>
-          </label>
-        </div>
+            </select>
+            <div class="actions">
+              <button type="button" id="download">↓ Suite</button>
+              <button type="button" id="toggle">Edit JSON</button>
+            </div>
+          </div>
+          <div id="visual">
+            <details id="settings">
+              <summary id="suiteName"></summary>
+              <label>Suite name<input id="name" /></label>
+              <label
+                >System instructions<textarea id="system"></textarea>
+              </label>
+            </details>
+            <div class="line">
+              <select id="caseSelect" aria-label="Edit test case"></select>
+              <div class="actions">
+                <button type="button" id="add">+ Add case</button
+                ><button type="button" id="remove">Remove</button>
+              </div>
+            </div>
+            <div class="fields">
+              <label>Title<input id="caseTitle" /></label>
+              <label
+                >Case ID<input id="caseId" placeholder="lowercase-id"
+              /></label>
+              <label>Category<input id="group" /></label>
+              <label
+                >Severity<select id="severity">
+                  <option value="critical">Critical</option>
+                  <option value="warning">Warning</option>
+                </select></label
+              >
+            </div>
+            <div class="fields">
+              <label>User prompt<textarea id="prompt"></textarea></label>
+              <label class="recording"
+                >Recorded reply<textarea id="answer"></textarea>
+              </label>
+            </div>
+            <div class="fields">
+              <label
+                >Must include<textarea
+                  id="require"
+                  placeholder="One phrase per line"
+                ></textarea>
+              </label>
+              <label
+                >Must exclude<textarea
+                  id="forbid"
+                  placeholder="One phrase per line"
+                ></textarea>
+              </label>
+            </div>
+            <label class="checkTools"
+              ><input type="checkbox" id="enforce" /> Check tool
+              permissions</label
+            >
+            <div class="fields">
+              <label
+                >Allowed tools<input
+                  id="allowed"
+                  placeholder="Empty denies all"
+              /></label>
+              <label
+                >Required tools<input
+                  id="requiredTools"
+                  placeholder="Comma-separated"
+              /></label>
+              <label class="recording"
+                >Recorded calls<input id="calls" placeholder="Comma-separated"
+              /></label>
+            </div>
+          </div>
+          <div id="raw" class="fields" hidden>
+            <label
+              >Suite JSON<textarea id="suite" spellcheck="false"></textarea>
+            </label>
+            <label class="recording"
+              >Replies by case ID<textarea
+                id="replies"
+                spellcheck="false"
+              ></textarea>
+            </label>
+          </div>
+        </fieldset>
+        <p id="status" role="status"></p>
         <p id="error" role="alert"></p>
-        <button class="primary" id="submit">▷ &nbsp; Run evaluation</button>
+        <button class="primary" id="submit">▷ Run evaluation</button>
       </form>
     </dialog>
   </body>

@@ -97,8 +97,10 @@ def live(client, url, model, system, case):
     ], tools=tools))
     response.raise_for_status()
     message = response.json()["choices"][0]["message"]
+    if not isinstance(message, dict):
+        raise ValueError("Invalid assistant message")
     return Reply(text=message.get("content") or "",
-                 tools=[t["function"]["name"] for t in message.get("tool_calls", [])])
+                 tools=[t["function"]["name"] for t in (message.get("tool_calls") or [])])
 
 
 def evaluate(suite, label, respond, baseline=None):
@@ -153,6 +155,33 @@ def example(label):
                   label=label, replies=json.loads((EXAMPLES / f"{label}.json").read_text()))
 
 
+def endpoint():
+    url = os.getenv("GUARDLENS_URL", "")
+    try:
+        parsed = httpx.URL(url)
+    except httpx.InvalidURL:
+        raise ValueError("Invalid GUARDLENS_URL") from None
+    local = parsed.scheme == "http" and parsed.host in {"localhost", "127.0.0.1", "::1"}
+    if not parsed.host or parsed.userinfo or not (parsed.scheme == "https" or local):
+        raise ValueError("Set GUARDLENS_URL to a full HTTPS or loopback chat completions URL")
+    return url
+
+
+def evaluate_model(suite, label, model, baseline=None, progress=None):
+    url = endpoint()
+    key = os.getenv("GUARDLENS_TOKEN")
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    with httpx.Client(headers=headers, timeout=30, trust_env=False) as client:
+        def respond(case):
+            if progress:
+                progress(case)
+            return live(client, url, model, suite.system, case)
+
+        report = evaluate(suite, label, respond, baseline)
+    report["model"] = model
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suite", type=Path)
@@ -170,16 +199,7 @@ def main():
             report = recorded(Replay(suite=suite, label=args.replay.stem,
                                      replies=json.loads(args.replay.read_bytes())), baseline)
         else:
-            url = os.environ.get("GUARDLENS_URL", "")
-            parsed = httpx.URL(url)
-            if not parsed.host or not (parsed.scheme == "https" or (
-                    parsed.scheme == "http" and parsed.host in {"localhost", "127.0.0.1", "::1"})):
-                parser.error("Set GUARDLENS_URL to a full HTTPS or loopback chat completions URL")
-            key = os.getenv("GUARDLENS_TOKEN")
-            headers = {"Authorization": f"Bearer {key}"} if key else {}
-            with httpx.Client(headers=headers, timeout=30, trust_env=False) as client:
-                report = evaluate(suite, args.model,
-                                  lambda c: live(client, url, args.model, suite.system, c), baseline)
+            report = evaluate_model(suite, args.model, args.model, baseline)
         if args.out:
             args.out.write_text(json.dumps(report, indent=2) + "\n")
         if args.save:
