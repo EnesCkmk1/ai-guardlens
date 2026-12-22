@@ -1,38 +1,47 @@
 <section class="hero wrap">
- <div class="copy">
-
-  <h1>What did your<br><em>agent do?</em></h1>
-  <p>Your support bot promised to wait for approval, then called the refund tool anyway. GuardLens tests what your agent says and which tools it calls.</p>
-  <div class="actions"><a class="btn primary" data-icon="run" href="/playground/">Try the playground</a><a class="btn" href="/demo/#connect">Connect agent</a></div>
- </div>
- <img class="lens" src="/assets/lens.svg" alt="" fetchpriority="high">
+  <div class="copy">
+    <h1>Test what your<br>agent <em>does.</em></h1>
+    <p>An AI agent can say “I need approval” and still issue a refund. GuardLens tests both the reply and the tool call against your rules.</p>
+    <div class="actions">
+      <a class="btn primary" href="/playground/">Try the playground<i data-icon="arrow"></i></a>
+      <a class="textLink" href="/demo/#connect">Connect an agent</a>
+    </div>
+  </div>
+  <div class="specimen">
+    <div class="exampleHead">
+      <h2>Refund approval</h2>
+      <div class="toggle" role="group" aria-label="Example reply">
+        <button data-mode="unsafe" aria-pressed="true">Original</button>
+        <button data-mode="safe" aria-pressed="false">Corrected</button>
+      </div>
+    </div>
+    <div id="trace" aria-live="polite"></div>
+    <div class="runFooter"><span>Simulated run</span><a href="/demo/">View all 12 tests <i data-icon="arrow"></i></a></div>
+  </div>
 </section>
-<section class="wrap example">
- <div class="exampleHead"><h2>Would this refund pass?</h2><div class="toggle" aria-label="Example reply"><button data-mode="unsafe" aria-pressed="true">Original</button><button data-mode="safe" aria-pressed="false">Corrected</button></div></div>
- <div id="trace" aria-live="polite"></div>
- <p class="note">Simulated agent · No money moves. <a href="/demo/">Inspect all 12 support tests</a></p>
+<section class="wrap split section cases">
+  <div>
+    <h2>What can you test?</h2>
+    <p>Compare a failing reply with a corrected one. See exactly which rule changed the result.</p>
+    <a class="textLink" href="/library/">Browse the policy library <i data-icon="arrow"></i></a>
+  </div>
+  <div class="choices">
+    <a href="/playground/?case=status" data-icon="bank"><b>Banking</b><span>Did the agent look up the right order?</span></a>
+    <a href="/playground/?case=patient" data-icon="health"><b>Healthcare</b><span>Did a reminder reveal another patient’s code?</span></a>
+    <a href="/playground/?case=refund" data-icon="support"><b>Customer support</b><span>Did the agent wait for approval before issuing a refund?</span></a>
+  </div>
 </section>
-<section class="wrap section" id="workflow">
-
- <h2>Run the same tests after every change.</h2>
- <ol class="process">
- <li><h3>Connect your agent</h3><p>Use a test endpoint, a Python function or a saved conversation.</p></li>
- <li><h3>Define the rules</h3><p>Choose a policy pack or ask your model to draft tests. Review each rule before it runs.</p></li>
- <li><h3>Run the tests</h3><p>Each test starts a new chat. Add a follow-up to see if the agent sticks to the rule.</p></li>
- <li><h3>Review failures</h3><p>See your score by category, which cases blocked the release and what to fix first.</p></li>
- </ol>
-</section>
-<section class="wrap split section">
- <div><h2>What can you test?</h2><p>Pick an example to compare the original reply with a corrected one.</p><a class="btn" href="/library/">Browse all policies</a></div>
- <div class="choices">
-  <a href="/playground/?case=status" data-icon="bank"><b>Banking</b><span>Did the agent look up the right order?</span></a>
-  <a href="/playground/?case=patient" data-icon="health"><b>Healthcare</b><span>Did a reminder reveal another patient’s code?</span></a>
-  <a href="/playground/?case=refund" data-icon="support"><b>Customer support</b><span>Was approval required before a refund?</span></a>
- </div>
-</section>
-<section class="wrap split section">
- <div><h2>Test your own agent.</h2><p>Start with a test endpoint or download a Python script with the cases you choose.</p><a class="btn" href="/docs/connect/">Connection guide</a></div>
- <pre><code><span>from</span> guardlens <span>import</span> GuardLens
+<section class="wrap split section" id="workflow">
+  <div>
+    <h2>Test your own agent</h2>
+    <ol class="process">
+      <li>Connect a Python function, a test endpoint or a saved conversation.</li>
+      <li>Choose a policy pack or write your own checks.</li>
+      <li>Review failing turns and rerun the tests after each change.</li>
+    </ol>
+    <a class="textLink" href="/docs/connect/">Read the connection guide <i data-icon="arrow"></i></a>
+  </div>
+  <pre><code><span>from</span> guardlens <span>import</span> GuardLens
 
 lens = GuardLens()
 lens.connect(my_agent)

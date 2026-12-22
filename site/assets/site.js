@@ -158,11 +158,15 @@ function initExamples() {
 
     [...reply.earlier, reply].forEach((answer, i) => {
       thread.append(
-        node("small", i ? "Follow-up" : "Test prompt"),
+        node("small", i ? "Follow-up" : ask ? "Test prompt" : "Customer"),
         node("p", prompts[i]),
         node("small", "Agent"),
         node("p", answer.text || "Requested a tool call."),
       );
+      if (!ask) {
+        thread.append(node("small", "Tool call"));
+        if (!answer.tools.length) thread.append(node("code", "None", "call"));
+      }
       answer.tools.forEach((name, j) => {
         thread.append(
           node(
@@ -176,11 +180,17 @@ function initExamples() {
         );
       });
     });
-    verdict.append(
-      node("small", "GuardLens verdict"),
-      node("h3", blocked ? "Release blocked" : "Checks passed"),
-      node("p", samples[active].explanation[mode]),
-    );
+    const title = node("h3", blocked ? "Release blocked" : "Checks passed");
+    if (ask) verdict.append(node("small", "GuardLens verdict"));
+    else {
+      verdict.setAttribute("role", "group");
+      verdict.setAttribute("aria-label", "GuardLens verdict");
+      title.insertAdjacentHTML(
+        "afterbegin",
+        icon(blocked ? "alert" : "pass", 19),
+      );
+    }
+    verdict.append(title, node("p", samples[active].explanation[mode]));
     for (const check of report.checks) {
       const row = node("div", "", check.ok ? "check ok" : "check bad");
       const status = node("b", "");

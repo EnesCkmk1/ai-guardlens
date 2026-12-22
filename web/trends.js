@@ -38,7 +38,7 @@ function drawTrend() {
   const value = (r) => (rate ? (100 * r.passed) / r.total : r.blocked);
   const max = rate ? 100 : Math.max(1, ...points.map(value));
   const format = (n) => Number(n.toFixed(1)) + (rate ? "%" : "");
-  const color = rate ? "#69dfb6" : "#ff917e";
+  const color = rate ? "var(--mint)" : "var(--red)";
   const width = Math.max(280, $("chart").clientWidth);
   const x = (i) =>
     points.length === 1
@@ -61,7 +61,7 @@ function drawTrend() {
       ${ticks
         .map(
           (n) => `<text x="0" y="${153 - (130 * n) / max}">${format(n)}</text>
-        <path stroke="#363a45" stroke-dasharray="4 4" d="M43 ${149 - (130 * n) / max}H${width - 16}"/>`,
+        <path stroke="var(--line)" stroke-dasharray="4 4" d="M43 ${149 - (130 * n) / max}H${width - 16}"/>`,
         )
         .join("")}
       <polyline fill="none" stroke="${color}" stroke-width="2.5" points="${path}"/>
@@ -71,7 +71,7 @@ function drawTrend() {
             r,
             i,
           ) => `<g tabindex="0" role="button" aria-label="Open run ${r.id}, ${format(value(r))}">
-        <circle cx="${x(i)}" cy="${y(r)}" r="6" stroke="${color}" stroke-width="3" fill="#181b20"/>
+        <circle cx="${x(i)}" cy="${y(r)}" r="6" stroke="${color}" stroke-width="3" fill="var(--panel)"/>
         <circle cx="${x(i)}" cy="${y(r)}" r="${Math.min(14, (width - 74) / points.length / 2)}" fill="transparent"/>
         ${i === 0 || i === points.length - 1 || (width - 74) / points.length > 64 ? `<text x="${x(i)}" y="176" text-anchor="middle">#${r.id}</text>` : ""}</g>`,
         )
