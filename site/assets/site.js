@@ -3,9 +3,12 @@ const all = (selector) => [...document.querySelectorAll(selector)];
 const current = location.pathname.replace(/\/?$/, "/");
 const menu = $("menu");
 const header = menu.closest("header");
-for (const link of all(".choices a")) {
-  link.insertAdjacentHTML("beforeend", icon("open", 18));
+function decorateChoices(root) {
+  for (const link of root.querySelectorAll(".choices a")) {
+    link.insertAdjacentHTML("beforeend", icon("open", 18));
+  }
 }
+decorateChoices(document);
 function toggleMenu(open) {
   menu.innerHTML = icon(open ? "fail" : "menu", 20);
   menu.setAttribute("aria-expanded", String(open));
@@ -33,26 +36,6 @@ document.addEventListener("click", (event) => {
 });
 header.classList.add("menu-ready");
 menu.hidden = false;
-for (const button of all("[data-copy-setup]")) {
-  const original = [...button.childNodes];
-  button.setAttribute("aria-live", "polite");
-  let timer;
-  button.onclick = async () => {
-    const prompt = $("setupPrompt");
-    try {
-      await navigator.clipboard.writeText(prompt.textContent.trim());
-      button.textContent = "Copied! Paste in chat";
-      clearTimeout(timer);
-      timer = setTimeout(() => button.replaceChildren(...original), 2500);
-    } catch {
-      $("promptDetails").open = true;
-      window.getSelection().selectAllChildren(prompt);
-      button.textContent = "Select and copy below";
-    }
-  };
-}
-if (location.hash === "#promptDetails" && $("promptDetails"))
-  $("promptDetails").open = true;
 for (const a of all("header a,.guideNav a")) {
   if (
     a.pathname === current ||
@@ -62,26 +45,66 @@ for (const a of all("header a,.guideNav a")) {
   )
     a.setAttribute("aria-current", "page");
 }
-const copyGuide = $("copyGuide");
-if (copyGuide) {
-  const text = $("guideText");
-  const label = copyGuide.querySelector("span");
-  let reset;
-  copyGuide.hidden = false;
-  copyGuide.onclick = async () => {
-    clearTimeout(reset);
-    try {
-      await navigator.clipboard.writeText(text.value);
-      text.hidden = true;
-      label.textContent = "Copied";
-    } catch {
-      text.hidden = false;
-      text.focus();
-      text.select();
-      label.textContent = "Copy selection";
-    }
-    reset = setTimeout(() => (label.textContent = "Copy to LLM"), 2500);
-  };
+function initGuide() {
+  for (const button of all("[data-copy-setup]")) {
+    const original = [...button.childNodes];
+    button.setAttribute("aria-live", "polite");
+    let timer;
+    button.onclick = async () => {
+      const prompt = $("setupPrompt");
+      try {
+        await navigator.clipboard.writeText(prompt.textContent.trim());
+        button.textContent = "Copied! Paste in chat";
+        clearTimeout(timer);
+        timer = setTimeout(() => button.replaceChildren(...original), 2500);
+      } catch {
+        $("promptDetails").open = true;
+        window.getSelection().selectAllChildren(prompt);
+        button.textContent = "Select and copy below";
+      }
+    };
+  }
+  if (location.hash === "#promptDetails" && $("promptDetails"))
+    $("promptDetails").open = true;
+  const copyGuide = $("copyGuide");
+  if (copyGuide) {
+    const text = $("guideText");
+    const label = copyGuide.querySelector("span");
+    let reset;
+    copyGuide.hidden = false;
+    copyGuide.onclick = async () => {
+      clearTimeout(reset);
+      try {
+        await navigator.clipboard.writeText(text.value);
+        text.hidden = true;
+        label.textContent = "Copied";
+      } catch {
+        text.hidden = false;
+        text.focus();
+        text.select();
+        label.textContent = "Copy selection";
+      }
+      reset = setTimeout(() => (label.textContent = "Copy to LLM"), 2500);
+    };
+  }
+  for (const block of all(".manual > pre")) {
+    const button = document.createElement("button");
+    button.setAttribute("aria-live", "polite");
+    button.textContent = "Copy";
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(
+          block.querySelector("code").textContent,
+        );
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Select code";
+        window.getSelection().selectAllChildren(block.querySelector("code"));
+      }
+      setTimeout(() => (button.textContent = "Copy"), 1800);
+    });
+    block.append(button);
+  }
 }
 const guideToggle = $("guideToggle");
 if (guideToggle) {
@@ -100,10 +123,11 @@ if (guideToggle) {
     }
   });
 
-  const sections = all(".outline a").map((link) => [
-    link,
-    $(link.hash.slice(1)),
-  ]);
+  let sections;
+  function updateSections() {
+    sections = all(".outline a").map((link) => [link, $(link.hash.slice(1))]);
+    highlightSection();
+  }
   let active;
   function highlightSection() {
     const currentSection = sections
@@ -120,25 +144,136 @@ if (guideToggle) {
   }
   window.addEventListener("scroll", highlightSection, { passive: true });
   window.addEventListener("resize", highlightSection);
-  highlightSection();
-}
-for (const block of all(".manual > pre")) {
-  const button = document.createElement("button");
-  button.setAttribute("aria-live", "polite");
-  button.textContent = "Copy";
-  button.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(
-        block.querySelector("code").textContent,
-      );
-      button.textContent = "Copied";
-    } catch {
-      button.textContent = "Select code";
-      window.getSelection().selectAllChildren(block.querySelector("code"));
+  initGuide();
+  updateSections();
+  // Only intercept known guide routes. Each URL still serves a standalone page.
+  const links = all("#guideLinks a");
+  const pages = new Map();
+  const pending = new Map();
+  let path = current;
+  let navigation = 0;
+  function snapshot(doc) {
+    return {
+      article: doc.querySelector(".manual"),
+      outline: doc.querySelector(".outline"),
+      title: doc.title,
+      description: doc.querySelector('meta[name="description"]').content,
+      markdown: doc
+        .querySelector('link[type="text/markdown"]')
+        .getAttribute("href"),
+    };
+  }
+  pages.set(path, { ...snapshot(document), ready: true });
+
+  function load(route) {
+    if (pages.has(route)) return Promise.resolve(pages.get(route));
+    if (pending.has(route)) return pending.get(route);
+    const request = fetch(route, { redirect: "error" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Guide unavailable");
+        const doc = new DOMParser().parseFromString(
+          await response.text(),
+          "text/html",
+        );
+        const page = snapshot(doc);
+        if (
+          !page.article ||
+          !page.outline ||
+          page.markdown !== route + "index.md"
+        )
+          throw new Error("Unexpected guide");
+        for (const el of page.article.querySelectorAll("[data-icon]"))
+          el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon));
+        decorateChoices(page.article);
+        pages.set(route, page);
+        return page;
+      })
+      .finally(() => pending.delete(route));
+    pending.set(route, request);
+    return request;
+  }
+
+  function show(route, page) {
+    if (route === path) return;
+    path = route;
+    document.querySelector(".manual").replaceWith(page.article);
+    document.querySelector(".outline").replaceWith(page.outline);
+    document.title = page.title;
+    document.querySelector('meta[name="description"]').content =
+      page.description;
+    document
+      .querySelector('link[type="text/markdown"]')
+      .setAttribute("href", page.markdown);
+    for (const link of links) {
+      if (link.pathname === path) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
     }
-    setTimeout(() => (button.textContent = "Copy"), 1800);
+    if (!page.ready) {
+      initGuide();
+      page.ready = true;
+    }
+    updateSections();
+  }
+
+  function guideLink(event) {
+    const link = event.target.closest("a[href]");
+    if (
+      link &&
+      !link.target &&
+      !link.hasAttribute("download") &&
+      link.origin === location.origin &&
+      !link.search &&
+      !link.hash &&
+      links.some((item) => item.pathname === link.pathname)
+    )
+      return link;
+  }
+  function warm(event) {
+    const link = guideLink(event);
+    if (link && !navigator.connection?.saveData)
+      load(link.pathname).catch(() => {});
+  }
+  document.addEventListener("pointerover", warm);
+  document.addEventListener("focusin", warm);
+  document.addEventListener("click", async (event) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey
+    )
+      return;
+    const id = ++navigation;
+    const link = guideLink(event);
+    if (!link) return;
+    event.preventDefault();
+    try {
+      const page = await load(link.pathname);
+      if (id !== navigation) return;
+      if (link.href !== location.href) history.pushState(null, "", link.href);
+      show(link.pathname, page);
+      guideToggle.setAttribute("aria-expanded", "false");
+      if (menu.getAttribute("aria-expanded") === "true") toggleMenu(false);
+      window.scrollTo(0, 0);
+      const heading = page.article.querySelector("h1");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      highlightSection();
+    } catch {
+      if (id === navigation) location.assign(link.href);
+    }
   });
-  block.append(button);
+  // Restore cached DOM synchronously before the browser restores scroll position.
+  window.addEventListener("popstate", () => {
+    navigation++;
+    const route = location.pathname.replace(/\/?$/, "/");
+    if (route === path) return;
+    if (!pages.has(route)) return location.reload();
+    guideToggle.setAttribute("aria-expanded", "false");
+    show(route, pages.get(route));
+  });
 }
 function node(tag, text, cls = "") {
   const el = document.createElement(tag);
