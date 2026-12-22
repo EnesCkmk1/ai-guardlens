@@ -564,6 +564,28 @@ def share_url(report):
     return "https://guardlens.ecak.dk/report/#" + encoded.decode().rstrip("=")
 
 
+WORKSPACE_URL = "https://jdmumquqtsbwmczmagrh.supabase.co"
+# Public client identifier only. Each project has a separate write-only credential.
+WORKSPACE_PUBLIC_KEY = "sb_publishable_mQJzx5lVF06Op4i5Zuitiw_E0yhV-QC"
+
+
+def sync_report(report):
+    """Upload only the numeric snapshot. Never include report text or provider keys."""
+    token = os.environ.get("GUARDLENS_UPLOAD_TOKEN", "")
+    if not token:
+        raise ValueError("Set GUARDLENS_UPLOAD_TOKEN for this project before syncing.")
+    encoded = share_url(report).split("#", 1)[1]
+    payload = json.loads(base64.urlsafe_b64decode(encoded + "=="))
+    try:
+        response = httpx.post(WORKSPACE_URL + "/rest/v1/rpc/submit_run",
+                              headers={"apikey": WORKSPACE_PUBLIC_KEY},
+                              json={"token": token, "payload": payload},
+                              timeout=15, trust_env=False)
+        response.raise_for_status()
+    except httpx.HTTPError:
+        raise ValueError("Workspace upload failed. Check connectivity and the project upload key.") from None
+
+
 def score_badge(report):
     """Standalone SVG for static hosts. Always include the gate beside the number."""
     score = security_score(report["results"])["score"]
@@ -602,6 +624,7 @@ def main():
     target.add_argument("--model")
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--sync", action="store_true", help="Send a numeric snapshot using GUARDLENS_UPLOAD_TOKEN")
     parser.add_argument("--share", action="store_true", help="Print a portable summary link")
     parser.add_argument("--badge", type=Path, help="Write an SVG score and release badge")
     parser.add_argument("--summary", type=Path, help="Append a Markdown CI summary")
@@ -626,6 +649,8 @@ def main():
                 file.write(github_summary(report))
         if args.save:
             save(database(), report)
+        if args.sync:
+            sync_report(report)
     except (ValueError, OSError, LookupError, TypeError, httpx.InvalidURL) as exc:
         parser.error(str(exc))
     for row in report["results"]:

@@ -3,6 +3,9 @@ on:
   push:
     branches-ignore: [guardlens-reports]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *"
 permissions:
   contents: read
 jobs:
@@ -29,6 +32,21 @@ jobs:
           guardlens examples/support.json --replay examples/baseline.json --out "$RUNNER_TEMP/support.json" --summary "$GITHUB_STEP_SUMMARY" || test "$?" = 1
           guardlens examples/finance.json --replay examples/finance-fixed.json --out "$RUNNER_TEMP/finance.json" --summary "$GITHUB_STEP_SUMMARY" || test "$?" = 1
           python .github/evaluate.py "$RUNNER_TEMP/support.json" "$RUNNER_TEMP/finance.json"
+
+      - name: Save daily snapshots when a project key is configured
+        if: always() && github.event_name == 'schedule' && steps.evaluate.outputs.metrics != ''
+        env:
+          GUARDLENS_UPLOAD_TOKEN: ${{ secrets.GUARDLENS_UPLOAD_TOKEN }}
+        run: |
+          if [ -n "$GUARDLENS_UPLOAD_TOKEN" ]; then
+            python - <<'PYTHON'
+          import json, os
+          from pathlib import Path
+          from guardlens import sync_report
+          for name in ("support", "finance"):
+              sync_report(json.loads((Path(os.environ["RUNNER_TEMP"]) / (name + ".json")).read_text()))
+          PYTHON
+          fi
 
   pr-note:
     if: >-
