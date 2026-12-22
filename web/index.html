@@ -78,7 +78,7 @@
     <dialog id="comparison">
       <div class="line">
         <h2>Compare runs</h2>
-        <button id="dismiss" aria-label="Close comparison">✕</button>
+        <button id="dismiss" aria-label="Close comparison" data-icon="fail"></button>
       </div>
       <p>
         Compare the same tests and scoring rules across models or recorded
@@ -95,7 +95,7 @@
       </div>
     </dialog>
     <dialog id="policy">
-      <div class="line"><h2>Policy history</h2><button id="donePolicy" aria-label="Close policy history">✕</button></div>
+      <div class="line"><h2>Policy history</h2><button id="donePolicy" aria-label="Close policy history" data-icon="fail"></button></div>
       <p id="revisionNote"></p>
       <div class="line"><select id="revisions" aria-label="Policy revision"></select>
       <button id="savePolicy">Download selected suite</button></div>
@@ -105,7 +105,7 @@
       <form id="editor">
         <div class="line">
           <h2>New evaluation</h2>
-          <button type="button" id="close" aria-label="Close">✕</button>
+          <button type="button" id="close" aria-label="Close" data-icon="fail"></button>
         </div>
         <fieldset id="controls">
           <div class="fields">
@@ -149,7 +149,7 @@
               </optgroup>
             </select>
             <div class="actions">
-              <button type="button" id="download">↓ Suite</button>
+              <button type="button" id="download" data-icon="export">Suite</button>
               <button type="button" id="toggle">Edit JSON</button>
             </div>
           </div>
@@ -264,7 +264,7 @@
         </fieldset>
         <p id="status" role="status"></p>
         <p id="error" role="alert"></p>
-        <button class="primary" id="submit">▷ Run evaluation</button>
+        <button class="primary" id="submit" data-icon="run">Run evaluation</button>
       </form>
     </dialog>
   </body>

@@ -74,13 +74,6 @@ async function openRun(id) {
     (_, i) =>
       `<path d="M56 5v10" transform="rotate(${i * 7.5} 56 56)" stroke="${i < Math.round((48 * passed) / total) ? "var(--mint)" : "var(--track)"}" stroke-width="4" stroke-linecap="round"/>`,
   ).join("");
-  const shield = Array.from(
-    { length: 9 },
-    (_, i) =>
-      `<path transform="translate(${-i * 2.7} ${i * 2.3})" opacity="${1 - i * 0.1}" d="M63 6 104 22V54Q104 83 63 105 22 83 22 54V22Z"/>`,
-  )
-    .reverse()
-    .join("");
   $("summary").innerHTML = `
     <div class="score">
       <svg viewBox="0 0 112 112" aria-hidden="true">${segments}</svg>
@@ -95,9 +88,7 @@ async function openRun(id) {
       })
       .join("")}</div>
     <div class="release ${blocked ? "failed" : "passed"}">
-      <svg aria-hidden="true" viewBox="-4 0 120 132" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">${shield}
-      <path d="M63 6 104 22V54Q104 83 63 105 22 83 22 54V22Z" fill="var(--panel)"/>
-      <path d="${blocked ? "M63 33v23m0 12v1" : "M46 54l12 12 23-26"}" stroke-width="7" stroke-linecap="round"/></svg>
+      ${icon(blocked ? "alert" : "policy", 96)}
       <h3>Release gate</h3><strong class="gate ${blocked ? "failed" : "passed"}">${blocked ? "Blocked" : "Clear"}</strong>
       <p>${blockers.length} blocking · ${regressions} regression${regressions === 1 ? "" : "s"}</p>
       <small>${baseline ? "vs. " + esc(baseline) : "No baseline"}</small>
@@ -299,7 +290,7 @@ function showEntries(entries) {
     const button = document.createElement("button");
     button.className = "entry";
     button.innerHTML = `<div><b>#${r.id} · ${esc(r.name)} / ${esc(r.label)}</b> · ${esc(r.model || "Replay")}<small>${date(r.created)}</small></div>
-      <span>${r.passed}/${r.total}</span><b class="${r.blocked ? "failed" : "passed"}">${r.blocked ? "Blocked" : "Clear"}</b> ›`;
+      <span>${r.passed}/${r.total}</span><b class="${r.blocked ? "failed" : "passed"}">${r.blocked ? "Blocked" : "Clear"}</b> ${icon("right")}`;
     button.onclick = () => openRun(r.id);
     $("runs").append(button);
   }

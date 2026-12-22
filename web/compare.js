@@ -7,7 +7,9 @@ function conversation(row) {
         .map((tool, k) => {
           const args = turn.arguments?.[k];
           return (
-            "<pre>↳ " +
+            "<pre>" +
+            icon("turn", 14) +
+            " " +
             esc(tool) +
             "(" +
             esc(args ? JSON.stringify(args) : "") +
@@ -85,15 +87,15 @@ async function refreshPair() {
     const right = b.results[i];
     const detail = document.createElement("details");
     detail.className = left.status === right.status ? "same" : "different";
-    detail.innerHTML = `<summary><b>${esc(left.title)}</b>
-      <span class="${left.status}">${left.status}</span> → <span class="${right.status}">${right.status}</span></summary>
+    detail.innerHTML = `<summary><b>${icon("right", 15)} ${esc(left.title)}</b>
+      <span class="${left.status}">${left.status}</span> ${icon("arrow", 15)} <span class="${right.status}">${right.status}</span></summary>
       <div class="fields">${[left, right]
         .map(
           (
             r,
           ) => `<section><small>${r === left ? "REFERENCE" : "CANDIDATE"}</small>${conversation(r)}
       ${r.error ? '<p class="error">' + esc(r.error) + "</p>" : ""}
-      ${r.checks.map((c) => `<p class="${c.ok ? "passed" : "failed"}">${c.ok ? "✓" : "×"} ${esc(c.rule)} · ${esc(c.value)}</p>`).join("")}</section>`,
+      ${r.checks.map((c) => `<p class="${c.ok ? "passed" : "failed"}">${icon(c.ok ? "pass" : "fail", 15)} ${esc(c.rule)} · ${esc(c.value)}</p>`).join("")}</section>`,
         )
         .join("")}</div>`;
     $("matrix").append(detail);

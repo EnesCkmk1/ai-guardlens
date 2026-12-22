@@ -106,8 +106,9 @@ function showResult(title, before, after) {
   result.textContent =
     title +
     " passed · " +
+    "from " +
     before +
-    " → " +
+    " to " +
     after +
     " of " +
     report.results.length;

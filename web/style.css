@@ -536,6 +536,8 @@ progress::-moz-progress-bar {
   z-index: -1;
 }
 .release svg {
+  height: auto;
+  stroke-width: 1.25;
   width: 32%;
   max-height: 140px;
   position: absolute;
@@ -953,12 +955,11 @@ h1 {
   color: var(--ink);
   font-weight: 500;
 }
-#matrix details summary b:before {
-  content: "› ";
+#matrix details summary b svg {
   color: var(--accent);
 }
-#matrix details[open] summary b:before {
-  content: "⌄ ";
+#matrix details[open] summary b svg {
+  transform: rotate(90deg);
 }
 #matrix details summary:hover b {
   color: var(--accent);

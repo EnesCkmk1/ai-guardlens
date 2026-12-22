@@ -3,7 +3,11 @@ const all = (selector) => [...document.querySelectorAll(selector)];
 const current = location.pathname.replace(/\/?$/, "/");
 const menu = $("menu");
 menu.hidden = false;
+for (const link of all(".choices a")) {
+  link.insertAdjacentHTML("beforeend", icon("open", 18));
+}
 function toggleMenu(open) {
+  menu.innerHTML = icon(open ? "fail" : "menu", 20);
   menu.setAttribute("aria-expanded", String(open));
   $("navigation").classList.toggle("open", open);
 }
@@ -28,9 +32,7 @@ for (const button of all("[data-copy-setup]")) {
   button.onclick = async () => {
     const prompt = $("setupPrompt");
     try {
-      await navigator.clipboard.writeText(
-        prompt.textContent.trim(),
-      );
+      await navigator.clipboard.writeText(prompt.textContent.trim());
       button.textContent = "Copied! Paste in chat";
       clearTimeout(timer);
       timer = setTimeout(() => button.replaceChildren(...original), 2500);
@@ -120,11 +122,11 @@ if ($("trace")) {
     );
     for (const check of report.checks) {
       const row = node("div", "", check.ok ? "check ok" : "check bad");
-      row.append(
-        node("b", check.ok ? "✓" : "×"),
-        node("span", check.rule),
-        node("code", check.value),
-      );
+      const status = node("b", "");
+      status.setAttribute("role", "img");
+      status.setAttribute("aria-label", check.ok ? "Passed" : "Failed");
+      status.innerHTML = icon(check.ok ? "pass" : "fail");
+      row.append(status, node("span", check.rule), node("code", check.value));
       verdict.append(row);
     }
     $("trace").replaceChildren(thread, verdict);

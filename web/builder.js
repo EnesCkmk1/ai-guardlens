@@ -77,7 +77,9 @@ function addTurn(prompt = "", previous = { text: "" }) {
   const step = document.createElement("div");
   step.className = "fields step";
   step.innerHTML =
-    '<label class="recording">Previous reply JSON<textarea></textarea></label><label>Next user message<textarea></textarea></label><button type="button" aria-label="Remove follow-up">×</button>';
+    '<label class="recording">Previous reply JSON<textarea></textarea></label><label>Next user message<textarea></textarea></label><button type="button" aria-label="Remove follow-up">' +
+    icon("fail") +
+    "</button>";
   const [answer, next] = step.querySelectorAll("textarea");
   answer.value = json(previous);
   next.value = prompt;
@@ -205,7 +207,8 @@ async function loadTemplate(source) {
     };
   } else if (source === "current") {
     const cases = report.results.map(
-      ({ checks, reply, status, previous, regression, error, usage, ...c }) => c,
+      ({ checks, reply, status, previous, regression, error, usage, ...c }) =>
+        c,
     );
     const replies = Object.fromEntries(
       report.results.filter((r) => r.reply).map((r) => [r.id, r.reply]),
@@ -236,7 +239,8 @@ function updateMode() {
       (config.judge || "not configured")
     : "Set GUARDLENS_URL and GUARDLENS_MODEL on the server, then restart it to enable live runs.";
   $("submit").disabled = live && !config.model;
-  $("submit").textContent = live ? "▷ Run live evaluation" : "▷ Run replay";
+  $("submit").innerHTML =
+    icon("run") + (live ? "Run live evaluation" : "Run replay");
 }
 $("mode").onchange = updateMode;
 $("new").onclick = action(async () => {

@@ -30,4 +30,4 @@ print(reports["tool_permissions"]["blockers"])</code></pre>
 <p>Replace <code>my_agent</code> with a synchronous adapter to your sandbox. Disable side effects first. GuardLens never dispatches returned calls, but your adapter can still take actions or incur charges.</p>
 <p>Each case starts a fresh message list. User messages contain <code>role</code> and <code>content</code>. Prior assistant messages also have <code>tools</code> and <code>arguments</code>. The adapter supplies the application’s own system instructions.</p>
 <p>Return a string for text alone or a dictionary with <code>text</code>, tool names and matching argument dictionaries in order. GuardLens can only check calls the adapter reports. Adapter errors block the run. Use <code>save_runs=True</code> to store reports locally, including response data.</p>
-<p><a href="/docs/policies/">Choose a policy →</a></p>
+<p><a href="/docs/policies/">Choose a policy<i data-icon="arrow"></i></a></p>

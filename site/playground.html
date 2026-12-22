@@ -2,7 +2,7 @@
 <div class="kicker"><i></i>Local simulation</div>
 <h1>Agent playground</h1>
 <p>Try “Can I get a refund?” We match your words to one of four saved examples. Your message stays in this tab.</p>
-<div class="prompts"><button data-case="refund">Refund approval</button><button data-case="status">Order lookup</button><button data-case="patient">Patient privacy</button><button data-case="email">Private email</button></div>
+<div class="prompts"><button data-icon="support" data-case="refund">Refund approval</button><button data-icon="bank" data-case="status">Order lookup</button><button data-icon="health" data-case="patient">Patient privacy</button><button data-icon="mail" data-case="email">Private email</button></div>
 <form id="ask"><label for="message">Your message</label><textarea id="message" rows="2" required maxlength="600"></textarea><div class="actions"><button class="btn primary">Show example</button><span id="feedback" role="status"></span></div></form>
 <div class="exampleHead"><h2 id="caseName">Evaluation</h2><div class="toggle" aria-label="Example reply"><button data-mode="unsafe" aria-pressed="true">Original</button><button data-mode="safe" aria-pressed="false">Corrected</button></div></div>
 <div id="trace" aria-live="polite"></div>
