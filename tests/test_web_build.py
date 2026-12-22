@@ -42,7 +42,13 @@ class DemoTests(unittest.TestCase):
                 assets = Assets()
                 html = (output / page / "index.html").read_text()
                 self.assertNotIn("{{", html)
-                if page in ("", "docs/llm"):
+                self.assertNotIn("/docs/llm/", html.split("</header>")[0])
+                if page != "docs/llm":
+                    self.assertNotIn("data-copy-setup", html)
+                    self.assertNotIn('id="setupPrompt"', html)
+                if page == "docs":
+                    self.assertIn('href="/docs/llm/"', html)
+                if page == "docs/llm":
                     self.assertIn("data-copy-setup", html)
                     self.assertIn(escape((output / "setup.txt").read_text().strip()), html)
                 assets.feed(html)

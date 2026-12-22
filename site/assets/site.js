@@ -29,16 +29,12 @@ for (const button of all("[data-copy-setup]")) {
     const prompt = $("setupPrompt");
     try {
       await navigator.clipboard.writeText(
-        (prompt.content || prompt).textContent.trim(),
+        prompt.textContent.trim(),
       );
       button.textContent = "Copied! Paste in chat";
       clearTimeout(timer);
       timer = setTimeout(() => button.replaceChildren(...original), 2500);
     } catch {
-      if (!$("promptDetails")) {
-        location.assign("/docs/llm/#promptDetails");
-        return;
-      }
       $("promptDetails").open = true;
       window.getSelection().selectAllChildren(prompt);
       button.textContent = "Select and copy below";
@@ -52,7 +48,6 @@ for (const a of all("header a,.guideNav a")) {
     a.pathname === current ||
     (a.pathname === "/docs/" &&
       current.startsWith("/docs/") &&
-      current !== "/docs/llm/" &&
       a.closest("header"))
   )
     a.setAttribute("aria-current", "page");

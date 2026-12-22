@@ -95,8 +95,7 @@ header nav.wrap {
 header a:hover {
   text-decoration: none;
 }
-.navTools,
-.setupLink {
+.navTools {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -104,19 +103,6 @@ header a:hover {
 .navTools .github {
   border: none;
   padding: 10px;
-}
-.setupLink {
-  gap: 8px;
-  padding: 9px 14px;
-  border: 1px solid #bbaeff45;
-  background: #292540;
-  color: #dbd4ff;
-  border-radius: 11px;
-}
-.setupLink:hover,
-.setupLink[aria-current] {
-  background: #3a3261;
-  color: white;
 }
 header .links {
   gap: 4px;
@@ -198,10 +184,6 @@ header .links {
   .navTools {
     gap: 3px;
   }
-  .setupLink {
-    padding: 7px 10px;
-    font-size: 13px;
-  }
   #menu:not([hidden]) {
     display: block;
   }
@@ -217,8 +199,7 @@ header .links {
   }
 }
 @media (max-width: 420px) {
-  .navTools .github,
-  .setupLink svg {
+  .navTools .github span {
     display: none;
   }
   .links a {
