@@ -1436,17 +1436,59 @@ html {
 .searchLine {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px 10px 22px;
+  gap: 14px;
+  padding: 8px 12px 8px 20px;
   border-bottom: 1px solid var(--line);
 }
+.searchLine label {
+  display: flex;
+  margin: 0;
+  color: var(--soft);
+  cursor: text;
+}
+.searchLine label svg {
+  width: 20px;
+  height: 20px;
+}
 #lookup {
+  appearance: none;
   border: 0;
+  border-radius: 0;
   background: none;
   min-width: 0;
   flex: 1;
-  padding: 8px 0;
-  font: 500 16px var(--sans);
+  padding: 0;
+  height: 44px;
+  font: 500 16px/1.5 var(--sans);
+}
+.searchLine:has(#lookup:focus-visible) #lookup {
+  outline: none;
+}
+.searchLine:has(#lookup:focus-visible) {
+  border-color: var(--accent);
+}
+.searchLine:has(#lookup:focus-visible) label {
+  color: var(--accent);
+}
+#closeSearch kbd {
+  font: 500 13px var(--mono);
+}
+#closeSearch svg {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 520px) {
+  #closeSearch kbd {
+    display: none;
+  }
+  #closeSearch svg {
+    display: block;
+  }
+}
+@media (forced-colors: active) {
+  .searchLine:has(#lookup:focus-visible) #lookup {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 #hits {
   max-height: 50dvh;

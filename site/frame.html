@@ -28,7 +28,11 @@
 <button id="menu" data-icon="menu" aria-label="Menu" aria-controls="navigation" aria-expanded="false" hidden></button></div>
 </nav></header>
 <dialog id="palette" aria-label="Search GuardLens">
-<div class="searchLine"><i data-icon="search"></i><input id="lookup" type="search" autocomplete="off" placeholder="Search guides, tests and pages" aria-label="Search guides, tests and pages"><button id="closeSearch" aria-label="Close search" data-icon="fail"></button></div>
+<div class="searchLine">
+  <label for="lookup" data-icon="search" aria-label="Search"></label>
+  <input id="lookup" type="search" autocomplete="off" placeholder="Search GuardLens…" aria-label="Search guides, tests and pages">
+  <button id="closeSearch" aria-label="Close search" data-icon="fail"><kbd>Esc</kbd></button>
+</div>
 <div id="hits"></div><p id="hitCount" role="status"></p>
 </dialog>
 <main id="content" data-route="{{route}}">{{content}}</main>
