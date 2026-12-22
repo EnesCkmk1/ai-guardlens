@@ -1,56 +1,3 @@
-:root {
-  color-scheme: dark;
-  --bg: #0d0f15;
-  --panel: #151820;
-  --well: #10131a;
-  --tile: #1c202b;
-  --line: #292e3a;
-  --soft: #a1aabc;
-  --ink: #f2f4fb;
-  --mint: #54dbc0;
-  --red: #ff887f;
-  --accent: #b4a6ff;
-  --track: #303542;
-  --tint: #252439;
-  --primary: #b6abff;
-  --on: #19162d;
-  --shadow: 0 6px 24px #02041617;
-}
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f4f6fb;
-  --panel: white;
-  --well: #f6f7fb;
-  --tile: #f1f3fa;
-  --line: #dee1ec;
-  --soft: #59647a;
-  --ink: #1b2234;
-  --mint: #00846c;
-  --red: #c43941;
-  --accent: #6350cf;
-  --tint: #f0edff;
-  --primary: #644bdc;
-  --on: white;
-  --track: #e5e9f1;
-  --shadow: 0 4px 20px #12184405;
-}
-* {
-  box-sizing: border-box;
-}
-[hidden] {
-  display: none !important;
-}
-body {
-  margin: 0;
-  color: var(--ink);
-  background: var(--bg);
-  font:
-    16px/1.48 -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Arial,
-    sans-serif;
-}
 button,
 input,
 textarea,
@@ -58,8 +5,8 @@ select,
 #downloads summary {
   color: inherit;
   background: var(--tile);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
   font: inherit;
   font-size: 14px;
   padding: 9px 13px;
@@ -73,7 +20,7 @@ button,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-weight: 550;
+  font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -82,21 +29,11 @@ select:hover,
 #downloads summary:hover {
   border-color: var(--accent);
 }
-button:focus-visible,
-select:focus-visible,
-summary:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.primary {
-  color: var(--on);
-  background: var(--primary);
-  border-color: transparent;
-  font-weight: 650;
-}
-.primary:hover {
-  filter: brightness(1.09);
+input:not([type="checkbox"]),
+textarea,
+select {
+  border-color: var(--field);
+  background-color: var(--well);
 }
 svg {
   flex-shrink: 0;
@@ -125,7 +62,7 @@ p {
 }
 h1 {
   font-size: clamp(28px, 2.7vw, 36px);
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   line-height: 1.16;
 }
 h2 {
@@ -134,7 +71,7 @@ h2 {
 }
 h3 {
   font-size: 14px;
-  font-weight: 550;
+  font-weight: 650;
   color: var(--soft);
 }
 p,
@@ -160,8 +97,14 @@ summary:hover {
   color: var(--accent);
 }
 header {
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
+  padding-top: 18px;
+}
+header nav {
+  padding: 10px 14px 10px 20px;
+  background: var(--nav-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--surface-radius);
+  box-shadow: var(--shadow);
 }
 nav,
 main {
@@ -203,11 +146,12 @@ nav {
   flex-wrap: wrap;
 }
 nav {
-  height: 70px;
-  gap: 42px;
+  min-height: 68px;
+  gap: 24px;
 }
 nav strong {
-  font-size: 22px;
+  font-size: 21px;
+  font-weight: 800;
   gap: 9px;
   letter-spacing: -0.9px;
 }
@@ -249,13 +193,13 @@ nav .pages {
   gap: 4px;
   align-self: center;
   background: var(--well);
-  border-radius: 13px;
+  border-radius: var(--surface-radius);
   padding: 4px;
   border: 1px solid var(--line);
 }
 nav .pages button {
   height: 36px;
-  border-radius: 9px;
+  border-radius: var(--radius);
   padding: 0 12px;
 }
 nav .pages button.active {
@@ -290,7 +234,7 @@ nav .pages button.active {
   background: var(--accent);
 }
 .utilities {
-  gap: 20px;
+  gap: 12px;
 }
 .utilities small {
   font-size: 12px;
@@ -306,9 +250,6 @@ nav .pages button.active {
 }
 .utilities a:hover {
   color: var(--ink);
-}
-#theme {
-  padding: 6px;
 }
 main {
   padding: 30px 0 58px;
@@ -337,12 +278,12 @@ main {
   flex-direction: row-reverse;
   width: auto;
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 650;
   padding: 0 9px;
   height: 30px;
   border: 1px solid var(--line);
   color: var(--soft);
-  border-radius: 9px;
+  border-radius: var(--radius);
   background: var(--tile);
   margin: 0;
 }
@@ -401,7 +342,7 @@ main {
   padding: 4px;
   box-shadow: 0 8px 36px #0004;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 #downloads button {
   display: flex;
@@ -427,7 +368,7 @@ article,
 dialog {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 15px;
+  border-radius: var(--surface-radius);
   box-shadow: var(--shadow);
   min-width: 0;
   overflow: hidden;
@@ -495,7 +436,7 @@ progress {
   height: 6px;
   width: 30px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 progress::-webkit-progress-bar {
@@ -503,7 +444,7 @@ progress::-webkit-progress-bar {
 }
 progress::-webkit-progress-value {
   background: var(--mint);
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 progress::-moz-progress-bar {
   background: var(--mint);
@@ -645,7 +586,7 @@ progress::-moz-progress-bar {
 .case b,
 .entry b {
   font-size: 15px;
-  font-weight: 550;
+  font-weight: 650;
 }
 .case small,
 .entry small {
@@ -704,7 +645,7 @@ progress::-moz-progress-bar {
   font-size: 14px;
   padding: 12px 14px;
   line-height: 1.45;
-  border-radius: 9px;
+  border-radius: var(--radius);
   background: color-mix(in srgb, currentColor 8%, transparent);
   border: 1px solid color-mix(in srgb, currentColor 17%, transparent);
 }
@@ -732,12 +673,12 @@ pre {
   font-size: 15px;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--radius);
 }
 pre {
   margin-top: 7px;
   color: var(--accent);
-  font: 14px/1.45 monospace;
+  font: 14px/1.45 var(--mono);
 }
 .check {
   padding: 12px 0;
@@ -769,7 +710,7 @@ pre {
   transform: translateX(-50%);
   background: var(--ink);
   color: var(--bg);
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 12px 20px;
   max-width: 94vw;
   width: max-content;
@@ -803,7 +744,7 @@ label > * {
   color: var(--ink);
 }
 textarea {
-  font: 13px/1.55 monospace;
+  font: 13px/1.55 var(--mono);
   height: 32vh;
   resize: vertical;
 }
@@ -879,7 +820,7 @@ fieldset:disabled {
 }
 #chart text {
   fill: var(--soft);
-  font: 11px monospace;
+  font: 12px var(--mono);
 }
 #chart g {
   cursor: pointer;
@@ -988,7 +929,7 @@ h1 {
   height: 94px;
 }
 #visual #advanced textarea {
-  font-family: monospace;
+  font-family: var(--mono);
 }
 #evidence .check span {
   text-align: right;
@@ -1051,7 +992,7 @@ h1 {
   }
   #printout {
     display: block;
-    font: 10pt/1.45 system-ui;
+    font: 10pt/1.45 var(--sans);
     overflow-wrap: anywhere;
   }
   #printout h1 {
@@ -1212,11 +1153,14 @@ dialog {
     display: none;
   }
 }
-@media (max-width: 740px) {
+@media (max-width: 850px) {
+  header {
+    padding-top: 10px;
+  }
   nav {
     height: auto;
     flex-wrap: wrap;
-    padding-top: 10px;
+    padding: 8px;
     gap: 4px;
   }
   nav strong {
@@ -1241,8 +1185,8 @@ dialog {
     width: 15px;
   }
   .utilities small {
-    display: block;
-    font-size: 10px;
+    display: none;
+    font-size: 12px;
   }
   main {
     padding-top: 20px;
@@ -1411,7 +1355,7 @@ dialog {
   margin: -4px 0 20px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: var(--surface-radius);
 }
 #security summary {
   display: flex;
@@ -1420,7 +1364,7 @@ dialog {
   flex-wrap: wrap;
   padding: 14px 20px;
   color: var(--ink);
-  font-weight: 550;
+  font-weight: 650;
 }
 #security summary strong,
 #security summary svg {
@@ -1502,7 +1446,7 @@ dialog {
 }
 #reviewCases details {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
   padding: 12px;
   margin: 8px 0;
 }
@@ -1522,7 +1466,7 @@ dialog {
 }
 #reviewCases textarea {
   height: 235px;
-  font: 13px/1.5 monospace;
+  font: 13px/1.5 var(--mono);
 }
 .connectFoot {
   position: sticky;
@@ -1576,4 +1520,51 @@ dialog {
 #viewShared {
   color: var(--accent);
   font-size: 14px;
+}
+
+@media (max-width: 850px) {
+  nav .pages {
+    height: auto;
+    min-width: 0;
+  }
+  nav .pages button {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+  }
+  nav strong {
+    font-size: 17px;
+  }
+}
+@media (max-width: 480px) {
+  nav .pages button {
+    font-size: 12px;
+    padding: 0 2px;
+  }
+  nav .pages button svg {
+    display: none;
+  }
+  .heading .actions {
+    gap: 6px;
+  }
+  .heading .actions button,
+  .heading .actions summary {
+    font-size: 13px;
+    padding: 9px;
+  }
+  #downloads > div {
+    right: 0;
+  }
+  .fields > * {
+    min-width: 0;
+  }
+}
+@media (max-width: 360px) {
+  .heading .actions > button svg {
+    display: none;
+  }
+  nav .pages button {
+    white-space: normal;
+    line-height: 1.2;
+  }
 }

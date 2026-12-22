@@ -1,14 +1,3 @@
-function setTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  $("theme").innerHTML = icon(theme === "light" ? "moon" : "sun", 19);
-}
-setTheme(localStorage.getItem("guardlens-theme") || "dark");
-$("theme").onclick = () => {
-  const next =
-    document.documentElement.dataset.theme === "light" ? "dark" : "light";
-  setTheme(next);
-  localStorage.setItem("guardlens-theme", next);
-};
 function describeUsage(u) {
   if (!u) return "";
   return [

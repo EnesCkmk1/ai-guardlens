@@ -1,0 +1,217 @@
+@font-face {
+  font-family: Manrope;
+  src: url(manrope.woff2) format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Plex;
+  src: url(plex.woff2) format("woff2");
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --sans: Manrope, system-ui, sans-serif;
+  --mono: Plex, ui-monospace, monospace;
+  --bg: #0b0d14;
+  --panel: #131620;
+  --well: #0f111b;
+  --tile: #1c1f2e;
+  --line: #303346;
+  --edge: #45495f;
+  --field: #686e88;
+  --soft: #afb5c9;
+  --ink: #f4f4fc;
+  --mint: #61dfc1;
+  --red: #ff918b;
+  --accent: #bbadff;
+  --blue: #91c5ff;
+  --track: #323648;
+  --tint: #2d2947;
+  --primary: #bbadff;
+  --primary-hover: #d0c6ff;
+  --on: #18132f;
+  --shadow: 0 6px 24px #02041617;
+  --radius: 10px;
+  --surface-radius: 16px;
+  --pad: clamp(18px, 2.4vw, 32px);
+  --section-top: clamp(40px, 5vw, 68px);
+  --page-title: clamp(36px, 4.4vw, 58px);
+  --section-title: clamp(22px, 2.3vw, 28px);
+  --nav-bg: linear-gradient(112deg, #181a28, #10121c 55%, #19182b);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f7fc;
+  --panel: #fff;
+  --well: #f7f8fc;
+  --tile: #eef0f8;
+  --line: #d9ddea;
+  --edge: #c2c7dc;
+  --field: #8289a2;
+  --soft: #515a72;
+  --ink: #191c30;
+  --mint: #006b58;
+  --red: #af2936;
+  --accent: #5843b8;
+  --blue: #235f9e;
+  --tint: #ede9ff;
+  --primary: #5b43c7;
+  --primary-hover: #4830ac;
+  --on: #fff;
+  --track: #dfe3ef;
+  --shadow: 0 5px 22px #12184409;
+  --nav-bg: linear-gradient(112deg, #fff, #fbfbff 55%, #f0edff);
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 16px/1.6 var(--sans);
+  overflow-wrap: anywhere;
+}
+::selection {
+  background: var(--primary);
+  color: var(--on);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+h1,
+h2,
+h3 {
+  font-weight: 750;
+  text-wrap: balance;
+}
+code,
+pre,
+kbd {
+  font-family: var(--mono);
+}
+:where(button, select, summary, a) {
+  touch-action: manipulation;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  accent-color: var(--accent);
+  caret-color: var(--accent);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+:where(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+  background: var(--well);
+  border-radius: var(--radius);
+  border: 1px solid var(--field);
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 14px;
+}
+:where(button, .btn, summary, a) {
+  -webkit-tap-highlight-color: transparent;
+}
+.btn,
+button.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 18px;
+  font: 700 14px/1.5 var(--sans);
+  min-height: 44px;
+  border: 1px solid var(--edge);
+  background: var(--tile);
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  max-width: 100%;
+}
+.btn:hover {
+  background: var(--tint);
+  border-color: var(--accent);
+  color: var(--ink);
+  text-decoration: none;
+}
+.btn.primary,
+button.primary {
+  background: var(--primary);
+  color: var(--on);
+  border-color: transparent;
+}
+.btn.primary:hover,
+button.primary:hover {
+  background: var(--primary-hover);
+  color: var(--on);
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+#theme {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--soft);
+  border-radius: var(--radius);
+  padding: 0;
+}
+#theme:hover {
+  background: var(--tint);
+  color: var(--accent);
+  text-decoration: none;
+}
+#theme svg {
+  display: block;
+}
+:where(
+  .score,
+  .check,
+  .bar,
+  .previewRun,
+  .resultRow,
+  .scoreRows,
+  .entry,
+  #groups,
+  #security,
+  #timeline
+) {
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  :where(button, summary, .btn, #theme) {
+    min-height: 44px;
+  }
+  :is(input:not([type="checkbox"], [type="radio"]), textarea, select):not(
+    [hidden]
+  ) {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

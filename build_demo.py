@@ -143,7 +143,7 @@ def library(write):
             cases.append(f"""<details><summary>{escape(c.title)} <small>{escape(c.category)} · {c.severity}</small></summary>
                              {prompts}<ul>{items}</ul></details>""")
         write(f"library/{slug}", title, intro, f"""<article class="wrap catalog">
-          <a class="kicker" href="/library/">All policies</a><h1>{title}</h1><p>{intro}</p>
+          <a class="backLink" data-icon="arrow" href="/library/">All policies</a><h1>{title}</h1><p>{intro}</p>
           <div class="actions"><a class="btn primary" href="/demo/?pack={key}#connect">Try sample</a>
           <a class="btn" href="/demo/?pack={key}&amp;source=sdk#connect">Use with Python</a>
           <a class="btn" href="/library/{slug}/suite.txt" download="{slug}.json" data-icon="export">Suite JSON</a></div>
@@ -151,8 +151,7 @@ def library(write):
           {''.join(cases)}<p>Fictional data. Adapt these rules to your application before using them as a release check.</p></article>""")
         (OUT / "library" / slug / "suite.txt").write_text(suite.model_dump_json(indent=2))
     write("library", "Policy library", "Search GuardLens policy packs by industry and test type.",
-          f"""<section class="wrap catalog"><div class="kicker">{len(cards)} packs · {total} cases</div>
-          <h1>Policy library</h1><p>Find a test, inspect the rules and run it with sample replies or your own agent.</p>
+          f"""<section class="wrap catalog"><h1>Policy library</h1><p id="libraryTotals">{len(cards)} packs · {total} cases</p><p>Find a test, inspect the rules and run it with sample replies or your own agent.</p>
           <div class="actions"><input id="query" type="search" aria-label="Search policies" placeholder="Search for refunds, consent, appointments…">
           <select id="kind" aria-label="Test type"><option value="">All test types</option><option value="conversation">Multi-turn</option>
           <option value="tools">Tool calls</option><option value="critical">Critical cases</option><option value="warning">Warnings</option></select></div>
@@ -160,6 +159,7 @@ def library(write):
 
 
 def pages(packs):
+    copytree(WEB / "assets", OUT / "assets", dirs_exist_ok=True)
     copytree(SITE / "assets", OUT / "assets", dirs_exist_ok=True)
     (OUT / "assets/lens.svg").write_text(illustration())
     copyfile(SITE / "setup.txt", OUT / "setup.txt")

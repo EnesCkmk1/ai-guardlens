@@ -63,6 +63,21 @@ class DemoTests(unittest.TestCase):
                         dest = output / url.split("#")[0].split("?")[0].lstrip("/")
                         self.assertTrue((dest / "index.html" if dest.is_dir() else dest).is_file(), url)
 
+    def test_shared_theme_on_every_page(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            with patch.object(build_demo, "OUT", output):
+                build_demo.build()
+            for page in (build_demo.WEB / "index.html", *output.rglob("index.html")):
+                with self.subTest(page=page):
+                    assets = Assets()
+                    assets.feed(page.read_text())
+                    self.assertEqual(assets.ids.count("theme"), 1)
+                    for url in ("/assets/theme.js", "/assets/ui.css"):
+                        self.assertEqual(assets.files.count(url), 1)
+            for asset in (build_demo.WEB / "assets").iterdir():
+                self.assertEqual((output / "assets" / asset.name).read_bytes(), asset.read_bytes())
+
     def test_examples_are_real_verdict_pairs(self):
         samples = build_demo.fixtures(build_demo.scenarios())
         self.assertEqual(set(samples), {"refund", "status", "email", "patient"})

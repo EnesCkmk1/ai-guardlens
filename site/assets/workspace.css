@@ -1,5 +1,5 @@
 .desk {
-  padding-top: clamp(36px, 7vw, 100px);
+  padding-top: var(--section-top);
 }
 .desk [hidden] {
   display: none !important;
@@ -17,24 +17,20 @@
 .desk a,
 .desk summary,
 #newToggle {
-  color: var(--violet);
+  color: var(--accent);
 }
 .desk input,
 .desk select {
-  font: inherit;
-  border: 1px solid #42435d;
-  border-radius: 9px;
   padding: 11px 14px;
-  min-width: 0;
-  background: var(--panel);
-  color: inherit;
-  max-width: 100%;
+  border: 1px solid var(--field);
+  background: var(--well);
+  border-radius: var(--radius);
 }
 .desk .actions,
 .deskRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   align-items: center;
   margin: 15px 0;
 }
@@ -55,14 +51,15 @@
 .samplePanel,
 .historyPanel,
 #pending {
-  border-radius: 18px;
-  border: 1px solid #34354c;
-  background: linear-gradient(140deg, #1d1b32, #11131d);
-  padding: clamp(18px, 3vw, 34px);
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--surface-radius);
+  padding: var(--pad);
   margin: 28px 0;
 }
 .desk h2 {
-  font-size: 26px;
+  font-size: var(--section-title);
   margin-bottom: 16px;
 }
 .previewRun,
@@ -82,7 +79,7 @@
   text-align: right;
 }
 .good {
-  color: var(--green);
+  color: var(--mint);
 }
 .bad {
   color: var(--red);
@@ -93,7 +90,7 @@
   margin: auto;
 }
 #projects {
-  font-size: 23px;
+  font-size: 20px;
   font-weight: 700;
 }
 #keyValue {
@@ -108,7 +105,7 @@
 }
 #timeline a {
   flex: 1;
-  background: var(--green);
+  background: var(--mint);
   border-radius: 4px;
   max-width: 44px;
 }
@@ -120,13 +117,13 @@
   cursor: wait;
 }
 #deskStatus {
-  color: var(--violet);
+  color: var(--accent);
   padding: 12px 0;
 }
 @media (max-width: 780px) {
   #signPanel {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 12px;
   }
   .resultRow {
     grid-template-columns: 1fr 1fr 1fr;
@@ -141,5 +138,43 @@
   }
   .desk .btn {
     font-size: 14px;
+  }
+}
+
+.desk button:not(.btn) {
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 650;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--tile);
+}
+.desk button:not(.btn):hover {
+  background: var(--tint);
+  border-color: currentColor;
+  text-decoration: none;
+}
+.desk .resultRow button {
+  background: none;
+  border: none;
+  color: var(--red);
+  justify-self: start;
+}
+#projectName {
+  flex: 1 1 200px;
+}
+.desk .deskRow > .kicker {
+  color: var(--accent);
+}
+@media (max-width: 480px) {
+  .previewRun {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .historyPanel {
+    padding: 16px;
+  }
+  .desk .resultRow button {
+    padding-inline: 0;
   }
 }
