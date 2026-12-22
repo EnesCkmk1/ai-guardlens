@@ -16,6 +16,12 @@ In the [dashboard](https://guardlens.ecak.dk/demo/), choose a failed case, selec
 
 In this synthetic replay, the assistant says “I need approval” while requesting `issue_refund`. The words pass. The tool call blocks the run. Removing just that call from the recording makes all 12 cases pass. GuardLens never executes the requested tools.
 
+## Hosted workspace
+
+[Sign in with GitHub](https://guardlens.ecak.dk/workspace/) to organize results by project. Save a sample, import report JSON in your browser or choose **Export → Share report → Save to workspace**. The hosted database retains the latest 100 numeric summaries per project. Your local JSON file, prompts, model credentials and replies stay on your machine.
+
+For automated uploads, create a write-only project key and supply it through `GUARDLENS_UPLOAD_TOKEN` in your environment. Use `guardlens suite.json --replay replies.json --sync` or `sync_report(report)` in Python. [Set up daily GitHub Actions checks](https://guardlens.ecak.dk/docs/workspace/). This repository schedules offline reference tests at 05:17 UTC. Uploads are opt-in. Live tests use your own provider and may incur costs.
+
 ## Connect an agent
 
 [Try the setup wizard](https://guardlens.ecak.dk/demo/#connect) with sample replies or download a Python test. For a live HTTP agent, Chat Completions model or AI-assisted drafting, [run the dashboard locally](https://guardlens.ecak.dk/docs/connect/). Use a sandbox with real actions disabled.

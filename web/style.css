@@ -1572,6 +1572,7 @@ dialog {
   font-size: 14px;
   margin: 16px 0;
 }
+#saveWorkspace,
 #viewShared {
   color: var(--accent);
   font-size: 14px;

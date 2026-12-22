@@ -1,0 +1,40 @@
+<link rel="stylesheet" href="/assets/workspace.css">
+<section class="wrap desk">
+<div id="signPanel">
+ <div><div class="kicker"><i></i>Private workspace</div>
+ <h1>Keep your test<br><em>history together.</em></h1>
+ <p>Create a project for each agent. Save a run after a change, then see when a test first started failing.</p>
+ <button class="btn primary" id="signin" data-icon="github" disabled>Continue with GitHub</button>
+ <p class="note">Sign in to save results across devices. Your prompts, replies and model keys stay out of workspace history.</p>
+ <a href="/docs/workspace/">How workspace storage works</a></div>
+ <div class="samplePanel"><div class="kicker">Example · Support agent</div>
+ <h2>Recent runs</h2>
+ <div class="previewRun"><span>Today</span><strong>12 / 12</strong><b class="good">Clear</b></div>
+ <div class="previewRun"><span>Yesterday</span><strong>9 / 12</strong><b class="bad">Blocked</b></div>
+ <div class="previewRun"><span>Last week</span><strong>12 / 12</strong><b class="good">Clear</b></div>
+ </div>
+</div>
+<div id="privateDesk" hidden>
+ <div class="deskRow"><div class="kicker">Workspace</div><button id="signout">Sign out</button></div>
+ <form id="newProject"><label for="projectName">New project</label><div class="actions"><input id="projectName" maxlength="72" placeholder="Support agent" required><button class="btn primary">Create project</button></div></form>
+ <div id="projectPanel" hidden>
+  <div class="deskRow"><select id="projects" aria-label="Current project"></select><button id="newToggle">+ New project</button></div>
+  <div class="actions"><button id="importRun" class="btn primary" data-icon="export">Import report</button><input id="reportFile" type="file" accept=".json,application/json" hidden>
+  <button id="sampleRun" class="btn">Save sample run</button><button id="refreshRuns" class="btn">Refresh</button></div>
+  <div id="pending" hidden><p id="preview"></p><div class="actions"><button id="confirmRun" class="btn primary">Save summary</button><button id="cancelRun">Cancel</button></div></div>
+  <section class="historyPanel"><h2>Run history</h2><p id="historyNote"></p><div id="timeline"></div><div id="runsList"></div></section>
+  <details><summary>Automate with GitHub Actions</summary>
+   <p>Save a new upload key as the GitHub Actions secret <code>GUARDLENS_UPLOAD_TOKEN</code> in your repository. It can only add results to this project. A new key replaces the previous one.</p>
+   <div class="actions"><button id="makeKey" class="btn">Generate key</button><button id="revokeKey">Revoke key</button></div>
+   <label id="keyPanel" hidden>Copy this key now. It will disappear when you leave this project.<input readonly id="keyValue" autocomplete="off"></label>
+   <p><a href="/docs/workspace/">Set up a daily workflow →</a></p>
+  </details>
+  <details><summary>Project settings</summary><p>Deleting a project also deletes its history and revokes its upload key.</p><button id="deleteProject" class="bad">Delete project</button></details>
+ </div>
+</div>
+<p role="status" id="deskStatus">Checking sign-in…</p>
+</section>
+<script defer src="/assets/supabase-2.121.0.js"></script>
+<script defer src="/share.js"></script>
+<script defer src="/data.js"></script>
+<script defer src="/assets/workspace.js"></script>

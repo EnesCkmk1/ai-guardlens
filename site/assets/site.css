@@ -894,3 +894,24 @@ textarea {
     display: none;
   }
 }
+.workLink {
+  background: #292444;
+  color: #e1dbff;
+  border: 1px solid #49416e;
+  border-radius: 9px;
+  padding: 8px 13px;
+}
+@media (max-width: 940px) {
+  .navTools .github {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .workLink {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .navTools {
+    gap: 0;
+  }
+}

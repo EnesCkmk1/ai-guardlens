@@ -122,11 +122,14 @@
     };
   }
   const score = (r) => Math.floor((100 * r.earned) / r.possible);
+  window.guardlensSnapshot = { encode, decode, score };
   if (get("shareRun")) {
     get("shareRun").onclick = () => {
       const hash = encode(report);
       const url = "https://guardlens.ecak.dk/report/#" + hash;
       get("shareAddress").value = get("viewShared").href = url;
+      get("saveWorkspace").href =
+        "https://guardlens.ecak.dk/workspace/#save=" + hash;
       get("shareDialog").showModal();
     };
     get("closeShare").onclick = () => get("shareDialog").close();

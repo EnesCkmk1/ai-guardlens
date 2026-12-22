@@ -1,0 +1,145 @@
+.desk {
+  padding-top: clamp(36px, 7vw, 100px);
+}
+.desk [hidden] {
+  display: none !important;
+}
+#signPanel {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 8%;
+  align-items: center;
+}
+.desk p {
+  margin: 16px 0 24px;
+  max-width: 48ch;
+}
+.desk a,
+.desk summary,
+#newToggle {
+  color: var(--violet);
+}
+.desk input,
+.desk select {
+  font: inherit;
+  border: 1px solid #42435d;
+  border-radius: 9px;
+  padding: 11px 14px;
+  min-width: 0;
+  background: var(--panel);
+  color: inherit;
+  max-width: 100%;
+}
+.desk .actions,
+.deskRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 15px 0;
+}
+.deskRow {
+  justify-content: space-between;
+}
+.deskRow .kicker {
+  margin: 0;
+}
+.desk details {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+}
+.desk summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.samplePanel,
+.historyPanel,
+#pending {
+  border-radius: 18px;
+  border: 1px solid #34354c;
+  background: linear-gradient(140deg, #1d1b32, #11131d);
+  padding: clamp(18px, 3vw, 34px);
+  margin: 28px 0;
+}
+.desk h2 {
+  font-size: 26px;
+  margin-bottom: 16px;
+}
+.previewRun,
+.resultRow {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  padding: 17px 0;
+  border-top: 1px solid var(--line);
+  grid-template-columns: 1fr 1fr 1fr;
+  font-size: 15px;
+}
+.resultRow {
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto;
+}
+.previewRun b {
+  text-align: right;
+}
+.good {
+  color: var(--green);
+}
+.bad {
+  color: var(--red);
+}
+#privateDesk,
+#deskStatus {
+  max-width: 910px;
+  margin: auto;
+}
+#projects {
+  font-size: 23px;
+  font-weight: 700;
+}
+#keyValue {
+  display: block;
+  width: 100%;
+}
+#timeline {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  margin-bottom: 24px;
+}
+#timeline a {
+  flex: 1;
+  background: var(--green);
+  border-radius: 4px;
+  max-width: 44px;
+}
+#timeline .bad {
+  background: var(--red);
+}
+.desk button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+#deskStatus {
+  color: var(--violet);
+  padding: 12px 0;
+}
+@media (max-width: 780px) {
+  #signPanel {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .resultRow {
+    grid-template-columns: 1fr 1fr 1fr;
+    font-size: 13px;
+  }
+  .resultRow a:first-child {
+    grid-column: span 2;
+  }
+  .resultRow button {
+    text-align: left;
+    padding: 0;
+  }
+  .desk .btn {
+    font-size: 14px;
+  }
+}

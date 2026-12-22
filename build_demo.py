@@ -73,7 +73,7 @@ def build():
 
 SITE = ROOT / "site"
 GUIDES = {"": "Documentation", "llm": "LLM setup", "connect": "Connect an agent", "quickstart": "Quickstart", "policies": "Policies",
-          "integrations": "Integrations", "sharing": "Reports & badges", "examples": "Examples"}
+          "integrations": "Integrations", "sharing": "Reports & badges", "workspace": "Workspace", "examples": "Examples"}
 
 
 def fixtures(packs):
@@ -177,6 +177,8 @@ def pages(packs):
           (SITE / "home.html").read_text() + script)
     write("playground", "Agent playground", "Explore a simulated agent and compare passing and failing examples.",
           (SITE / "playground.html").read_text() + script)
+    write("workspace", "Workspace", "Save private projects and track your GuardLens test history.",
+          (SITE / "workspace.html").read_text())
     library(write)
     write("report", "Shared report", "Read a GuardLens evaluation summary.",
           (SITE / "report.html").read_text())
