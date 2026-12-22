@@ -10,7 +10,10 @@
 <script src="/assets/theme.js"></script>
     <link rel="stylesheet" href="/assets/ui.css">
     <link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/workspace.css">
+<link rel="stylesheet" href="/dashboard.css">
 <script defer src="/icons.js"></script>
+{{scripts}}
 <script defer src="/assets/site.js"></script>
 </head>
 <body>
@@ -22,6 +25,6 @@
 <button id="theme" aria-label="Switch color theme"></button>
 <button id="menu" data-icon="menu" aria-label="Menu" aria-controls="navigation" aria-expanded="false" hidden></button></div>
 </nav></header>
-<main id="content">{{content}}</main>
+<main id="content" data-route="{{route}}">{{content}}</main>
 <footer><div class="wrap"><a class="brand" href="/"><img src="/mark.svg" alt="" width="27" height="27">GuardLens</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/policies/">Policies</a><a href="https://github.com/EnesCkmk1/ai-guardlens">Source code</a></div></footer>
 </body></html>

@@ -322,7 +322,7 @@ em {
   margin-bottom: 18px;
 }
 .exampleHead h2,
-.verdict h3 {
+#trace .verdict h3 {
   font-size: var(--section-title);
 }
 .toggle {
@@ -359,7 +359,7 @@ textarea {
   background: var(--panel);
 }
 .thread,
-.verdict {
+#trace .verdict {
   padding: clamp(22px, 3vw, 40px);
 }
 .thread {
@@ -399,7 +399,7 @@ pre {
 .ok {
   --tone: var(--mint);
 }
-.verdict {
+#trace .verdict {
   background: linear-gradient(
     135deg,
     color-mix(in srgb, var(--tone) 6%, transparent),
@@ -407,15 +407,15 @@ pre {
   );
   border-radius: inherit;
 }
-.verdict h3,
-.check b {
+#trace .verdict h3,
+#trace .check b {
   color: var(--tone);
 }
-.verdict p {
+#trace .verdict p {
   margin: 12px 0 19px;
   font-size: 15px;
 }
-.check {
+#trace .check {
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
@@ -423,10 +423,10 @@ pre {
   padding: 10px 0;
   font-size: 14px;
 }
-.check b {
+#trace .check b {
   font-size: 18px;
 }
-.check code {
+#trace .check code {
   margin-left: auto;
   text-align: right;
   font-size: 13px;
@@ -557,7 +557,7 @@ textarea {
   color: var(--accent);
   flex: 1;
 }
-html:has(.guide) {
+html {
   scrollbar-gutter: stable;
 }
 .guide {
@@ -893,7 +893,7 @@ html:has(.guide) {
   .btn {
     padding: 10px 12px;
   }
-  .check code {
+  #trace .check code {
     max-width: 52%;
   }
   .prompts button {
@@ -1125,5 +1125,38 @@ html:has(.guide) {
 @media (max-width: 395px) {
   .hero .actions .btn {
     flex: 1 1 100%;
+  }
+}
+
+#content:focus {
+  outline: none;
+}
+#dashboard nav {
+  margin-top: 12px;
+  border-bottom: 1px solid var(--line);
+}
+#dashboard nav .pages {
+  margin-inline: auto;
+}
+#dashboard .demoBody {
+  padding-top: 20px;
+}
+#dashboard button:hover {
+  text-decoration: none;
+}
+@media print {
+  body:has(#dashboard) > :is(header, footer) {
+    display: none;
+  }
+  #dashboard nav {
+    display: none;
+  }
+  body:has(#dashboard) {
+    background: white;
+    color: #101525;
+    color-scheme: light;
+  }
+  #content:has(#dashboard) {
+    overflow: visible;
   }
 }

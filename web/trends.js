@@ -111,5 +111,5 @@ function drawTrend() {
 $("series").onchange = selectVersion;
 $("target").onchange = $("metric").onchange = drawTrend;
 window.addEventListener("resize", () => {
-  if (!$("trends").hidden) drawTrend();
+  if ($("trends").isConnected && !$("trends").hidden) drawTrend();
 });

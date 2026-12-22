@@ -100,6 +100,26 @@ class DemoTests(unittest.TestCase):
             for asset in (build_demo.WEB / "assets").iterdir():
                 self.assertEqual((output / "assets" / asset.name).read_bytes(), asset.read_bytes())
 
+    def test_hosted_navigation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            with patch.object(build_demo, "OUT", output):
+                build_demo.build()
+            header = (output / "index.html").read_text().split("<header>")[1].split("</header>")[0]
+            for page in output.rglob("index.html"):
+                with self.subTest(page=page):
+                    route = "/" + page.relative_to(output).as_posix().removesuffix("index.html")
+                    html = page.read_text()
+                    self.assertIn(f'<main id="content" data-route="{route}">', html)
+                    self.assertIn(f"<header>{header}</header>", html)
+                    assets = Assets()
+                    assets.feed(html)
+                    self.assertEqual(assets.files.count("/assets/site.js"), 1)
+                    self.assertEqual(len(assets.ids), len(set(assets.ids)))
+                    for url in ("/dashboard.js", "/assets/workspace.js"):
+                        expected = "/demo/" if url == "/dashboard.js" else "/workspace/"
+                        self.assertEqual(url in assets.files, route == expected)
+
     def test_examples_are_real_verdict_pairs(self):
         samples = build_demo.fixtures(build_demo.scenarios())
         self.assertEqual(set(samples), {"refund", "status", "email", "patient"})

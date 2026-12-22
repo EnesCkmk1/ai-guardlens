@@ -314,6 +314,6 @@
       review();
     } else await run();
   });
-  if (location.hash === "#connect")
+  if (!demo && location.hash === "#connect")
     window.addEventListener("load", () => $("connectAgent").click());
 })();

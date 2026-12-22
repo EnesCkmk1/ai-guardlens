@@ -47,22 +47,31 @@ def scenarios():
     return packs
 
 
-def build():
-    OUT.mkdir(exist_ok=True)
-    for name in ("icons.js", "share.js", "connect.js", "index.js", "compare.js", "trends.js", "reports.js", "style.css", "mark.svg", "demo.js"):
-        copyfile(WEB / name, OUT / name)
+def dashboard():
     html = (WEB / "index.html").read_text()
-    html = html[:html.index('<dialog id="modal">')] + "</body></html>"
-    html = html.replace('/builder.js', '/demo.js').replace("LOCAL WORKSPACE", "INTERACTIVE DEMO")
-    html = html.replace('<script defer src="/index.js">', '<script defer src="/data.js"></script><script defer src="/index.js">')
+    tabs = html[html.index('<div class="pages">'):html.index('<div class="utilities">')]
+    html = html[html.index("<main>"):html.index('<dialog id="modal">')]
+    html = html.replace("<main>", '<div class="demoBody">').replace("</main>", "</div>")
     html = html.replace('<button id="new" data-icon="run" class="primary">New run</button>', '')
-    html = html.replace('<!-- demo utilities -->', '<a href="/">Home</a>')
     html = html.replace('<!-- scenario -->', """
         <label id="scenarioPicker"><span data-icon="down">Scenario</span>
         <select id="scenario" aria-label="Change demo scenario"></select></label>""")
     html = html.replace('<!-- demo reset -->', '<button id="resetDemo" data-icon="reset">Reset demo</button>')
-    (OUT / "demo").mkdir(exist_ok=True)
-    (OUT / "demo/index.html").write_text(html)
+    scripts = ("index", "compare", "demo", "reports", "connect", "trends")
+    code = "\n;\n".join((WEB / f"{name}.js").read_text() for name in scripts)
+    (OUT / "dashboard.js").write_text(
+        "window.startDashboard = function () {\n" + code +
+        "\nwindow.guardlensSnapshot.bindDemo(() => report); return init();\n};\n"
+    )
+    styles = re.sub(r"\bmain\b", ".demoBody", (WEB / "style.css").read_text())
+    (OUT / "dashboard.css").write_text("#dashboard {\n" + styles + "\n}\n")
+    return f'<div id="dashboard"><nav aria-label="Dashboard">{tabs}</nav>{html}</div>'
+
+
+def build():
+    OUT.mkdir(exist_ok=True)
+    for name in ("icons.js", "share.js", "connect.js", "index.js", "compare.js", "trends.js", "reports.js", "style.css", "mark.svg", "demo.js"):
+        copyfile(WEB / name, OUT / name)
     packs = scenarios()
     pages(packs)
     (OUT / "data.js").write_text("window.samples = " + json.dumps(packs, separators=(",",":")) + ";")
@@ -248,10 +257,18 @@ def pages(packs):
     copyfile(SITE / "setup.txt", OUT / "setup.txt")
     prompt = escape((SITE / "setup.txt").read_text().strip())
     frame = (SITE / "frame.html").read_text()
+    scripts = {
+        "demo": ["data.js", "share.js", "dashboard.js"],
+        "workspace": ["assets/supabase-2.121.0.js", "share.js", "data.js", "assets/workspace.js"],
+        "report": ["share.js"],
+    }
     def write(route, title, description, body, *, alternate=None):
         folder = OUT / route
         folder.mkdir(parents=True, exist_ok=True)
         page = frame.replace("{{title}}", title).replace("{{description}}", description)
+        page = page.replace("{{route}}", "/" + route.strip("/") + ("/" if route else ""))
+        dependencies = "".join(f'<script defer data-page src="/{src}"></script>' for src in scripts.get(route, []))
+        page = page.replace("{{scripts}}", dependencies)
         if alternate:
             link = f'<link rel="alternate" type="text/markdown" href="{alternate}">'
             page = page.replace("</head>", link + "\n</head>")
@@ -259,6 +276,7 @@ def pages(packs):
 
     payload = json.dumps(fixtures(packs)).replace("<", r"\u003c")
     script = f'<script type="application/json" id="fixtures">{payload}</script>'
+    write("demo", "Dashboard", "Run sample evaluations and compare results.", dashboard())
     write("", "Test AI agents before release", "Test agent replies, tool calls and arguments against repeatable policies.",
           (SITE / "home.html").read_text() + script)
     write("playground", "Agent playground", "Explore a simulated agent and compare passing and failing examples.",

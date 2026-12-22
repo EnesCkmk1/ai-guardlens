@@ -101,7 +101,7 @@ function showResult(title, before, after) {
     result = document.createElement("div");
     result.id = "result";
     result.setAttribute("role", "status");
-    document.body.append(result);
+    (dashboardRoot || document.body).append(result);
   }
   result.textContent =
     title +

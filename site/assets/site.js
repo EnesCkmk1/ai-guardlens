@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const all = (selector) => [...document.querySelectorAll(selector)];
-const current = location.pathname.replace(/\/?$/, "/");
+
 const menu = $("menu");
 const header = menu.closest("header");
 function decorateChoices(root) {
@@ -36,15 +36,6 @@ document.addEventListener("click", (event) => {
 });
 header.classList.add("menu-ready");
 menu.hidden = false;
-for (const a of all("header a,.guideNav a")) {
-  if (
-    a.pathname === current ||
-    (["/docs/", "/library/"].includes(a.pathname) &&
-      current.startsWith(a.pathname) &&
-      a.closest("header"))
-  )
-    a.setAttribute("aria-current", "page");
-}
 function initGuide() {
   for (const button of all("[data-copy-setup]")) {
     const original = [...button.childNodes];
@@ -64,8 +55,7 @@ function initGuide() {
       }
     };
   }
-  if (location.hash === "#promptDetails" && $("promptDetails"))
-    $("promptDetails").open = true;
+
   const copyGuide = $("copyGuide");
   if (copyGuide) {
     const text = $("guideText");
@@ -106,175 +96,42 @@ function initGuide() {
     block.append(button);
   }
 }
-const guideToggle = $("guideToggle");
-if (guideToggle) {
-  guideToggle.hidden = false;
-  guideToggle.onclick = () => {
-    const open = guideToggle.getAttribute("aria-expanded") === "true";
-    guideToggle.setAttribute("aria-expanded", String(!open));
-  };
-  guideToggle.closest("nav").addEventListener("keydown", (event) => {
-    if (
-      event.key === "Escape" &&
-      guideToggle.getAttribute("aria-expanded") === "true"
-    ) {
-      guideToggle.setAttribute("aria-expanded", "false");
-      guideToggle.focus();
-    }
-  });
-
-  let sections;
-  function updateSections() {
-    sections = all(".outline a").map((link) => [link, $(link.hash.slice(1))]);
-    highlightSection();
+document.addEventListener("click", (event) => {
+  if (event.target.closest("#guideToggle")) {
+    const button = $("guideToggle");
+    button.setAttribute(
+      "aria-expanded",
+      String(button.getAttribute("aria-expanded") !== "true"),
+    );
   }
-  let active;
-  function highlightSection() {
-    const currentSection = sections
-      .filter(([, heading]) => heading.getBoundingClientRect().top <= 90)
-      .pop();
-    const atEnd =
-      window.scrollY + window.innerHeight >=
-      document.documentElement.scrollHeight - 2;
-    const link = atEnd ? sections.at(-1)?.[0] : currentSection?.[0];
-    if (link === active) return;
-    active?.removeAttribute("aria-current");
-    link?.setAttribute("aria-current", "location");
-    active = link;
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && event.target.closest?.(".guideNav")) {
+    $("guideToggle").setAttribute("aria-expanded", "false");
+    $("guideToggle").focus();
   }
-  window.addEventListener("scroll", highlightSection, { passive: true });
-  window.addEventListener("resize", highlightSection);
-  initGuide();
-  updateSections();
-  // Only intercept known guide routes. Each URL still serves a standalone page.
-  const links = all("#guideLinks a");
-  const pages = new Map();
-  const pending = new Map();
-  let path = current;
-  let navigation = 0;
-  function snapshot(doc) {
-    return {
-      article: doc.querySelector(".manual"),
-      outline: doc.querySelector(".outline"),
-      title: doc.title,
-      description: doc.querySelector('meta[name="description"]').content,
-      markdown: doc
-        .querySelector('link[type="text/markdown"]')
-        .getAttribute("href"),
-    };
-  }
-  pages.set(path, { ...snapshot(document), ready: true });
-
-  function load(route) {
-    if (pages.has(route)) return Promise.resolve(pages.get(route));
-    if (pending.has(route)) return pending.get(route);
-    const request = fetch(route, { redirect: "error" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Guide unavailable");
-        const doc = new DOMParser().parseFromString(
-          await response.text(),
-          "text/html",
-        );
-        const page = snapshot(doc);
-        if (
-          !page.article ||
-          !page.outline ||
-          page.markdown !== route + "index.md"
-        )
-          throw new Error("Unexpected guide");
-        for (const el of page.article.querySelectorAll("[data-icon]"))
-          el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon));
-        decorateChoices(page.article);
-        pages.set(route, page);
-        return page;
-      })
-      .finally(() => pending.delete(route));
-    pending.set(route, request);
-    return request;
-  }
-
-  function show(route, page) {
-    if (route === path) return;
-    path = route;
-    document.querySelector(".manual").replaceWith(page.article);
-    document.querySelector(".outline").replaceWith(page.outline);
-    document.title = page.title;
-    document.querySelector('meta[name="description"]').content =
-      page.description;
-    document
-      .querySelector('link[type="text/markdown"]')
-      .setAttribute("href", page.markdown);
-    for (const link of links) {
-      if (link.pathname === path) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
-    }
-    if (!page.ready) {
-      initGuide();
-      page.ready = true;
-    }
-    updateSections();
-  }
-
-  function guideLink(event) {
-    const link = event.target.closest("a[href]");
-    if (
-      link &&
-      !link.target &&
-      !link.hasAttribute("download") &&
-      link.origin === location.origin &&
-      !link.search &&
-      !link.hash &&
-      links.some((item) => item.pathname === link.pathname)
-    )
-      return link;
-  }
-  function warm(event) {
-    const link = guideLink(event);
-    if (link && !navigator.connection?.saveData)
-      load(link.pathname).catch(() => {});
-  }
-  document.addEventListener("pointerover", warm);
-  document.addEventListener("focusin", warm);
-  document.addEventListener("click", async (event) => {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.altKey ||
-      event.shiftKey
-    )
-      return;
-    const id = ++navigation;
-    const link = guideLink(event);
-    if (!link) return;
-    event.preventDefault();
-    try {
-      const page = await load(link.pathname);
-      if (id !== navigation) return;
-      if (link.href !== location.href) history.pushState(null, "", link.href);
-      show(link.pathname, page);
-      guideToggle.setAttribute("aria-expanded", "false");
-      if (menu.getAttribute("aria-expanded") === "true") toggleMenu(false);
-      window.scrollTo(0, 0);
-      const heading = page.article.querySelector("h1");
-      heading.tabIndex = -1;
-      heading.focus({ preventScroll: true });
-      highlightSection();
-    } catch {
-      if (id === navigation) location.assign(link.href);
-    }
-  });
-  // Restore cached DOM synchronously before the browser restores scroll position.
-  window.addEventListener("popstate", () => {
-    navigation++;
-    const route = location.pathname.replace(/\/?$/, "/");
-    if (route === path) return;
-    if (!pages.has(route)) return location.reload();
-    guideToggle.setAttribute("aria-expanded", "false");
-    show(route, pages.get(route));
-  });
+});
+let sections;
+function updateSections() {
+  sections = all(".outline a").map((link) => [link, $(link.hash.slice(1))]);
+  highlightSection();
 }
+let active;
+function highlightSection() {
+  const currentSection = sections
+    .filter(([, heading]) => heading.getBoundingClientRect().top <= 90)
+    .pop();
+  const atEnd =
+    window.scrollY + window.innerHeight >=
+    document.documentElement.scrollHeight - 2;
+  const link = atEnd ? sections.at(-1)?.[0] : currentSection?.[0];
+  if (link === active) return;
+  active?.removeAttribute("aria-current");
+  link?.setAttribute("aria-current", "location");
+  active = link;
+}
+window.addEventListener("scroll", highlightSection, { passive: true });
+window.addEventListener("resize", highlightSection);
 function node(tag, text, cls = "") {
   const el = document.createElement(tag);
   el.textContent = text;
@@ -282,7 +139,7 @@ function node(tag, text, cls = "") {
   return el;
 }
 
-if ($("trace")) {
+function initExamples() {
   let active = "refund",
     mode = "unsafe";
   const samples = JSON.parse($("fixtures").textContent);
@@ -379,10 +236,12 @@ if ($("trace")) {
       choose(match[0], text);
       $("caseName").scrollIntoView({ block: "nearest" });
     };
-  const key = new URLSearchParams(location.search).get("case");
-  choose(ask && Object.hasOwn(samples, key) ? key : "refund");
+  choose("refund");
+  return (key) => {
+    if (Object.hasOwn(samples, key)) choose(key);
+  };
 }
-if ($("query")) {
+function initLibrary() {
   const filterLibrary = () => {
     const term = $("query").value.trim().toLowerCase();
     const kind = $("kind").value;
@@ -400,3 +259,222 @@ if ($("query")) {
   $("query").oninput = $("kind").onchange = filterLibrary;
   filterLibrary();
 }
+
+// Preserve mounted views in this tab. Fetch only the public path so report
+// fragments and OAuth parameters never enter prefetch requests.
+const pages = new Map();
+const pending = new Map();
+const scripts = new Map(
+  all("script[data-page]").map((s) => [s.src, Promise.resolve()]),
+);
+let path = location.pathname.replace(/\/?$/, "/");
+let navigationId = 0;
+function snapshot(doc) {
+  return {
+    main: doc.querySelector("main#content"),
+    title: doc.title,
+    description: doc.querySelector('meta[name="description"]').content,
+    alternate: doc.querySelector('link[type="text/markdown"]'),
+    dependencies: [...doc.querySelectorAll("script[data-page]")].map((s) =>
+      s.getAttribute("src"),
+    ),
+  };
+}
+function loadScript(src) {
+  const url = new URL(src, location.origin);
+  if (
+    url.origin !== location.origin ||
+    !/^\/(?:assets\/)?[\w.-]+\.js$/.test(url.pathname)
+  )
+    throw Error("Unexpected script");
+  if (!scripts.has(url.href)) {
+    const loading = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = url.href;
+      script.onload = resolve;
+      script.onerror = () => {
+        scripts.delete(url.href);
+        reject(Error("Script unavailable"));
+      };
+      document.head.append(script);
+    });
+    scripts.set(url.href, loading);
+  }
+  return scripts.get(url.href);
+}
+function load(route) {
+  if (pages.has(route)) return Promise.resolve(pages.get(route));
+  if (pending.has(route)) return pending.get(route);
+  const request = fetch(route, { redirect: "error" })
+    .then(async (response) => {
+      if (!response.ok) throw Error("Page unavailable");
+      const doc = new DOMParser().parseFromString(
+        await response.text(),
+        "text/html",
+      );
+      const page = snapshot(doc);
+      if (!page.main || page.main.dataset.route !== route)
+        throw Error("Unexpected page");
+      for (const el of page.main.querySelectorAll("[data-icon]"))
+        el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon));
+      decorateChoices(page.main);
+      pages.set(route, page);
+      return page;
+    })
+    .finally(() => pending.delete(route));
+  pending.set(route, request);
+  return request;
+}
+function markLinks() {
+  for (const a of all("header a,.guideNav a")) {
+    const section =
+      a.closest("header") && ["/docs/", "/library/"].includes(a.pathname);
+    if (a.pathname === path || (section && path.startsWith(a.pathname)))
+      a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+}
+function enter(page) {
+  markLinks();
+  let ready;
+  if (!page.started) {
+    page.started = true;
+    if ($("copyGuide")) initGuide();
+    if ($("query")) initLibrary();
+    if ($("trace")) page.choose = initExamples();
+    if ($("dashboard")) ready = window.startDashboard();
+    if ($("signin")) ready = window.startWorkspace(page.main);
+  }
+  if ($("snapshot")) window.guardlensSnapshot.showReport();
+  if (page.choose && $("ask")) {
+    const key = new URLSearchParams(location.search).get("case");
+    if (key && key !== page.example) page.choose(key);
+    page.example = key;
+  }
+  if (
+    $("dashboard") &&
+    location.hash === "#connect" &&
+    !$("connectDialog").open
+  ) {
+    const params = new URLSearchParams(location.search);
+    const pack = params.get("pack");
+    if (Object.hasOwn(window.samples, pack)) $("pack").value = pack;
+    $("connection").value = params.get("source") === "sdk" ? "sdk" : "sample";
+    $("connectAgent").click();
+  }
+  if (location.hash === "#promptDetails" && $("promptDetails"))
+    $("promptDetails").open = true;
+  const toggle = $("guideToggle");
+  if (toggle) {
+    toggle.hidden = false;
+    toggle.setAttribute("aria-expanded", "false");
+  }
+  updateSections();
+  return ready;
+}
+function show(route, page) {
+  if (route !== path) {
+    const old = $("content");
+    old.dispatchEvent(new Event("leave"));
+    for (const dialog of old.querySelectorAll("dialog[open]")) dialog.close();
+    const nav = old.querySelector(".guideNav");
+    const next = page.main.querySelector(".guideNav");
+    // Keep the live sidebar (including its scroll position) between guides.
+    if (nav && next) {
+      const placeholder = document.createComment("sidebar");
+      next.replaceWith(placeholder);
+      nav.replaceWith(next);
+      placeholder.replaceWith(nav);
+    }
+    old.replaceWith(page.main);
+    document.title = page.title;
+    document.querySelector('meta[name="description"]').content =
+      page.description;
+    document.querySelector('link[type="text/markdown"]')?.remove();
+    if (page.alternate) document.head.append(page.alternate);
+    path = route;
+  }
+  if (menu.getAttribute("aria-expanded") === "true") toggleMenu(false);
+  return enter(page);
+}
+function routeLink(event) {
+  const a = event.target.closest?.("a[href]");
+  if (
+    !a ||
+    a.target ||
+    a.hasAttribute("download") ||
+    a.origin !== location.origin
+  )
+    return;
+  if (
+    !/^\/(?:docs\/(?:[a-z-]+\/)?|library\/(?:[a-z_-]+\/)?|(?:playground|workspace|report|demo)\/)?$/.test(
+      a.pathname,
+    )
+  )
+    return;
+  if (a.search && !["/demo/", "/playground/"].includes(a.pathname)) return;
+  if (a.hash && (a.pathname === path || a.pathname === "/workspace/")) return;
+  return a;
+}
+function warm(event) {
+  const a = routeLink(event);
+  if (a && window.fetch && !navigator.connection?.saveData)
+    load(a.pathname).catch(() => {});
+}
+document.addEventListener("pointerover", warm);
+document.addEventListener("focusin", warm);
+document.addEventListener("click", async (event) => {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.shiftKey
+  )
+    return;
+  const a = routeLink(event);
+  if (!a) {
+    if (event.target.closest?.("a")) navigationId++;
+    return;
+  }
+  const id = ++navigationId;
+  event.preventDefault();
+  const url = new URL(a.href);
+  try {
+    const page = await load(url.pathname);
+    if (id !== navigationId) return;
+    await Promise.all(page.dependencies.map(loadScript));
+    if (id !== navigationId) return;
+    if (url.href !== location.href) history.pushState(null, "", url.href);
+    const ready = show(url.pathname, page);
+    const anchor = url.hash && $(url.hash.slice(1));
+    if (anchor) anchor.scrollIntoView();
+    else window.scrollTo(0, 0);
+    if (!document.querySelector("dialog[open]")) {
+      page.main.tabIndex = -1;
+      page.main.focus({ preventScroll: true });
+    }
+    highlightSection();
+    await ready;
+  } catch {
+    if (id === navigationId) location.assign(url.href);
+  }
+});
+window.addEventListener("pagehide", () => {
+  navigationId++;
+});
+window.addEventListener("popstate", () => {
+  navigationId++;
+  const route = location.pathname.replace(/\/?$/, "/");
+  if (!pages.get(route)?.started) return location.reload();
+  if (route !== path || ["/playground/", "/report/", "/demo/"].includes(route))
+    show(route, pages.get(route));
+});
+window.addEventListener("hashchange", () => {
+  if ($("snapshot")) window.guardlensSnapshot.showReport();
+  if (location.hash === "#promptDetails" && $("promptDetails"))
+    $("promptDetails").open = true;
+});
+pages.set(path, snapshot(document));
+enter(pages.get(path));

@@ -81,7 +81,7 @@
 .good {
   color: var(--mint);
 }
-.bad {
+.desk .bad {
   color: var(--red);
 }
 #privateDesk,

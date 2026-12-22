@@ -1,5 +1,5 @@
-(async () => {
-  const el = (id) => document.getElementById(id);
+window.startWorkspace = async (root) => {
+  const el = (id) => root.querySelector("#" + id);
   const { encode, decode, score } = window.guardlensSnapshot;
   const packed = (data) =>
     btoa(JSON.stringify(data))
@@ -56,7 +56,7 @@
       busy = true;
       status("");
       const controls = [
-        ...document.querySelectorAll(".desk button,.desk input,.desk select"),
+        ...root.querySelectorAll(".desk button,.desk input,.desk select"),
       ].filter((n) => !n.disabled);
       controls.forEach((n) => (n.disabled = true));
       try {
@@ -277,6 +277,7 @@
         ),
       ),
     );
+    if (!root.isConnected) return;
     el("keyPanel").hidden = false;
     el("keyValue").value = key;
   });
@@ -288,6 +289,7 @@
     }
   });
   window.addEventListener("pagehide", wipeKey);
+  root.addEventListener("leave", wipeKey);
   el("signin").onclick = action(async () => {
     check(
       await client.auth.signInWithOAuth({
@@ -338,4 +340,4 @@
   } finally {
     el("signin").disabled = false;
   }
-})();
+};

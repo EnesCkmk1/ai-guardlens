@@ -145,7 +145,9 @@ $("printReport").onclick = () => {
   prepareReport();
   window.print();
 };
-window.addEventListener("beforeprint", prepareReport);
+window.addEventListener("beforeprint", () => {
+  if ($("printout").isConnected) prepareReport();
+});
 
 function nextSteps(row) {
   const advice = report.security?.advice?.[row.id];

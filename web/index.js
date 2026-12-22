@@ -1,4 +1,8 @@
-const $ = (id) => document.getElementById(id);
+const dashboardRoot = document.getElementById("dashboard");
+const $ = (id) =>
+  dashboardRoot
+    ? dashboardRoot.querySelector("#" + id)
+    : document.getElementById(id);
 const esc = (value) =>
   String(value)
     .replaceAll("&", "&amp;")
@@ -39,6 +43,7 @@ async function api(path, data) {
   return value;
 }
 window.addEventListener("unhandledrejection", (event) => {
+  if (dashboardRoot && !dashboardRoot.isConnected) return;
   $($("modal")?.open ? "error" : "notice").textContent = event.reason.message;
 });
 
@@ -263,6 +268,7 @@ $("find").onclick = () => {
 };
 $("search").oninput = renderCases;
 document.addEventListener("keydown", (event) => {
+  if (dashboardRoot && !dashboardRoot.isConnected) return;
   if (document.querySelector("dialog[open]") || $("report").hidden) return;
   if (event.key === "/" && !event.target.matches("input,textarea,select")) {
     event.preventDefault();
@@ -272,6 +278,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !$("search").hidden) $("find").click();
 });
 document.addEventListener("click", (event) => {
+  if (dashboardRoot && !dashboardRoot.isConnected) return;
   if (!event.target.closest("#downloads summary")) $("downloads").open = false;
 });
 $("category").onchange = () => {
@@ -316,4 +323,4 @@ async function init() {
   );
   await openRun(next.id);
 }
-window.addEventListener("DOMContentLoaded", init);
+if (!dashboardRoot) window.addEventListener("DOMContentLoaded", init);

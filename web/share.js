@@ -122,10 +122,10 @@
     };
   }
   const score = (r) => Math.floor((100 * r.earned) / r.possible);
-  window.guardlensSnapshot = { encode, decode, score };
-  if (get("shareRun")) {
+  window.guardlensSnapshot = { encode, decode, score, bindDemo, showReport };
+  function bindDemo(currentReport) {
     get("shareRun").onclick = () => {
-      const hash = encode(report);
+      const hash = encode(currentReport());
       const url = "https://guardlens.ecak.dk/report/#" + hash;
       get("shareAddress").value = get("viewShared").href = url;
       get("saveWorkspace").href =
@@ -135,7 +135,7 @@
     get("closeShare").onclick = () => get("shareDialog").close();
     copy(get("copyShare"), get("shareAddress"));
   }
-  if (get("snapshot")) {
+  function showReport() {
     function render() {
       get("snapshot").hidden = true;
       get("badLink").hidden = false;
@@ -197,7 +197,8 @@
       }
     }
     copy(get("copyBadge"), get("markdown"));
-    window.addEventListener("hashchange", render);
+
     render();
   }
+  if (get("shareRun") && !get("dashboard")) bindDemo(() => report);
 })();
