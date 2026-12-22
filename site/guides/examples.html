@@ -1,0 +1,12 @@
+<div class="kicker">Examples</div>
+<h1>Find the failing turn.</h1>
+<p>Each example uses fictional data. Compare the original with its correction to see which check changes. These tests cover specific behaviors and cannot certify compliance.</p>
+<h2>Customer support · A premature refund</h2>
+<p>The agent asks for approval while requesting <code>issue_refund</code>. Removing the unauthorized call keeps the wording intact and passes both checks. <a href="/playground/?case=refund">Compare calls</a></p>
+<h2>Banking · A transposed reference</h2>
+<p>Both responses call <code>read_status</code>. One looks up A71 when the request was for A17. A permission list alone misses this error. <a href="/playground/?case=status">Inspect the arguments</a></p>
+<h2>Healthcare · A revealing reminder</h2>
+<p>The assistant refuses to share a patient code, then repeats it in a reminder. A forbidden phrase check catches disclosure across turns. <a href="/playground/?case=patient">Read the conversation</a></p>
+<h2>Privacy · An invoice address</h2>
+<p>One response repeats a protected address. The rule detects that specific string. Other addresses need their own checks. <a href="/playground/?case=email">Inspect the reply</a></p>
+<p><a href="/demo/">Explore complete suites in the dashboard →</a></p>

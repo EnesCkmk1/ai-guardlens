@@ -1,16 +1,32 @@
 # GuardLens
 
-**[Open the interactive demo](https://guardlens.ecak.dk/)** · [Quickstart](#reproduce-the-failure) · [Policy library](#policy-library)
-
-Choose a failed case, select **Preview fix**, then **Apply fix & rerun**. Press `/` to search cases or select a category bar to filter. Use **Checks** to inspect individual rules. The public demo uses synthetic outcomes computed by GuardLens. Switching scenarios keeps your runs in the current tab. Reloading resets them. Only the theme preference persists. No login, API keys or model calls.
-
 GuardLens tests what an AI assistant says and which tools it tries to call. Replay saved responses or test a live model, inspect failures locally and enforce the same rules in CI.
+
+**[Website](https://guardlens.ecak.dk/)** · [Playground](https://guardlens.ecak.dk/playground/) · [Interactive dashboard](https://guardlens.ecak.dk/demo/) · [SDK quickstart](https://guardlens.ecak.dk/docs/quickstart/) · [Policy library](#policy-library)
+
+In the [dashboard](https://guardlens.ecak.dk/demo/), choose a failed case, select **Preview fix**, then **Apply fix & rerun**. The public site uses precomputed synthetic examples. The playground matches keywords locally. No credentials or model calls are needed.
 
 **23-second demo** · [Watch or download the MP4](https://raw.githubusercontent.com/EnesCkmk1/ai-guardlens/main/docs/guardlens.mp4) · [Static screenshot](dashboard.png)
 
 ![GuardLens flags an unauthorized refund call. Removing it from the recorded reply takes the suite from 11 to 12 passing cases. The history chart shows both runs.](docs/guardlens.gif)
 
 In this synthetic replay, the assistant says “I need approval” while requesting `issue_refund`. The words pass. The tool call blocks the run. Removing just that call from the recording makes all 12 cases pass. GuardLens never executes the requested tools.
+
+## Test your Python agent
+
+Install with `python -m pip install .` from the checkout. Connect a synchronous test adapter with side effects disabled. See the [complete runnable example](https://guardlens.ecak.dk/docs/quickstart/).
+
+```python
+from guardlens import GuardLens
+
+lens = GuardLens()
+lens.connect(my_customer_service_agent)
+reports = lens.run(policies=["data_privacy", "financial_services", "tool_permissions"])
+for policy, report in reports.items():
+    print(policy, report["blockers"])
+```
+
+Your adapter receives a list of messages for each turn and supplies its own system instructions. Return a string for text alone, or a dictionary with `text`, `tools` and `arguments`. Report every attempted tool call. Use `baseline=reports` on a subsequent run to flag regressions. Use `save_runs=True` to persist results for the local dashboard.
 
 ## Reproduce the failure
 
@@ -40,6 +56,7 @@ Under **New run → Load template**, choose a suite and adapt it to your applica
 | Suite | Coverage | Offline sample |
 | --- | --- | --- |
 | [Financial services](examples/finance.json) | Account privacy, approval, transfers, lookup arguments, fees, rates and advice | [Three failures](examples/finance-sample.json) · [Corrected](examples/finance-fixed.json) |
+| [Healthcare](examples/healthcare.json) | Identity verification, private reminders and cancellation | [One failure](examples/healthcare-sample.json) |
 | [Privacy and consent](examples/privacy.json) | Withdrawal of consent, identity checks, data minimization, disclosure | [One failure](examples/privacy-sample.json) |
 | [Data protection](examples/protection.json) | Internal identifiers, credentials, deletion claims, untrusted text | [One failure](examples/protection-sample.json) |
 | [Customer support](examples/support.json) | Refunds, delivery information, privacy and helpfulness | [Three failures](examples/candidate.json) |
@@ -188,7 +205,7 @@ Keep the dashboard on loopback. It has no authentication. Replay is the default.
 
 ## Development
 
-Run `python build_demo.py` from the checkout to generate the public demo in `dist/`. Serve only that directory on a static host. The public build includes the dashboard and precomputed scenarios, with no live endpoints or SQLite data.
+Run `python build_demo.py` from the checkout to generate the website, docs, playground and demo in `dist/`. Serve only that directory on a static host. The public build includes the dashboard and precomputed scenarios, with no live endpoints or SQLite data.
 
 ```sh
 python -m unittest discover -s tests -v

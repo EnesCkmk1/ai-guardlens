@@ -1,0 +1,14 @@
+<div class="kicker">GuardLens docs</div>
+<h1>Test an agent before you ship it.</h1>
+<p>GuardLens gives your agent a task and checks the reply and requested actions against rules you choose. You can run the same tests after changing a prompt, model or tool.</p>
+<h2>Start with a refund</h2>
+<p>An agent can say “I need approval” while sending a refund request in the same response. A text check passes. A tool permission check catches the request. <a href="/playground/?case=refund">Compare both responses</a> in the browser.</p>
+<h2>Choose a way to test</h2>
+<div class="choices">
+<a href="/docs/quickstart/"><b>Python SDK</b><span>Call a test version of your agent with a list of messages.</span></a>
+<a href="/docs/policies/"><b>Policy files</b><span>Define prompts, permitted tools and expected arguments.</span></a>
+<a href="/docs/integrations/"><b>Local dashboard and CI</b><span>Evaluate a model or replay saved conversations on every change.</span></a>
+<a href="/docs/examples/"><b>Worked examples</b><span>Inspect billing, privacy and scheduling failures.</span></a>
+</div>
+<h2>What a passing run means</h2>
+<p>Passing means the observed responses met the selected checks. Untested behavior can still fail. GuardLens reports violations during testing. Your application remains responsible for authorization and enforcement at runtime.</p>

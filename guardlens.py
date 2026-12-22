@@ -249,6 +249,7 @@ PACKS = {
     "incomplete": ("support", "incomplete"), "finance": ("finance", "finance-sample"),
     "finance-fixed": ("finance", "finance-fixed"), "privacy": ("privacy", "privacy-sample"),
     "protection": ("protection", "protection-sample"),
+    "healthcare": ("healthcare", "healthcare-sample"),
     "finance-review": ("finance-review", "finance-fixed"),
 }
 
@@ -257,6 +258,96 @@ def example(label):
     suite, sample = PACKS[label]
     return Replay(suite=json.loads((EXAMPLES / f"{suite}.json").read_text()),
                   label=label, replies=json.loads((EXAMPLES / f"{sample}.json").read_text()))
+
+
+class GuardLens:
+    """Evaluate a synchronous agent against named policies or a custom Suite.
+
+    The agent receives one list of messages per turn. Its returned tool calls are
+    observations only. Use a sandboxed adapter with side effects disabled.
+    """
+    policies = {
+        "customer_support": "baseline",
+        "financial_services": "finance",
+        "data_privacy": "privacy",
+        "data_protection": "protection",
+        "healthcare": "healthcare",
+        "tool_permissions": "baseline",
+    }
+
+    def __init__(self, agent=None):
+        self._agent = None
+        if agent is not None:
+            self.connect(agent)
+
+    def connect(self, agent):
+        if not callable(agent):
+            raise TypeError("Pass a callable accepting a list of messages")
+        self._agent = agent
+        return self
+
+    def _respond(self, case):
+        from copy import deepcopy
+        messages, turns = [], []
+        for prompt in [case.prompt, *case.followups]:
+            messages.append({"role": "user", "content": prompt})
+            try:
+                value = self._agent(deepcopy(messages))
+                if isinstance(value, str):
+                    value = {"text": value}
+                if isinstance(value, Turn):
+                    value = value.model_dump()
+                turn = Turn.model_validate(value)
+            except Exception:
+                # Adapter exceptions may contain credentials or private replies.
+                raise ValueError("Invalid agent response") from None
+            turns.append(turn)
+            messages.append(dict(role="assistant", content=turn.text,
+                                 tools=turn.tools, arguments=turn.arguments))
+        return Reply(**turns[-1].model_dump(), earlier=turns[:-1])
+
+    def run(self, policies, *, label="Agent", baseline=None, save_runs=False):
+        """Return {policy_name: report}. Baselines are prior run() results."""
+        if self._agent is None:
+            raise ValueError("Connect an agent before calling run()")
+        if isinstance(policies, (str, Suite)):
+            policies = [policies]
+        suites = {}
+        for policy in policies:
+            if isinstance(policy, Suite):
+                key = policy.name
+                suite = Suite.model_validate(policy.model_dump())
+            else:
+                if policy not in self.policies:
+                    raise ValueError(f"Unknown policy: {policy}")
+                key = policy
+                suite = example(self.policies[key]).suite
+                if key == "tool_permissions":
+                    suite.name = "Tool permissions"
+                    suite.cases = [c for c in suite.cases if c.category == "Tool access"]
+            if key in suites or any(c.rubric for c in suite.cases):
+                raise ValueError("Use unique policy names and deterministic rules")
+            suites[key] = suite
+        if not suites:
+            raise ValueError("Choose at least one policy")
+        if baseline is not None:
+            for key, suite in suites.items():
+                if key not in baseline or baseline[key].get("signature") != signature_for(suite, None):
+                    raise ValueError(f"Missing or incompatible baseline for {key}")
+        reports = {}
+        for key, suite in suites.items():
+            prior = baseline[key] if baseline is not None else None
+            report = evaluate(suite, label, self._respond, prior)
+            report["model"] = "SDK · " + label
+            reports[key] = report
+        if save_runs:
+            db = database()
+            try:
+                for report in reports.values():
+                    save(db, report)
+            finally:
+                db.close()
+        return reports
 
 
 def endpoint():

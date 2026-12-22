@@ -1,0 +1,10 @@
+<section class="wrap lab">
+<div class="kicker"><i></i>Local simulation</div>
+<h1>Agent playground</h1>
+<p>Type a request or select an example. Keywords choose a scripted response from a synthetic test. Your message stays in this tab.</p>
+<div class="prompts"><button data-case="refund">Refund approval</button><button data-case="status">Order lookup</button><button data-case="patient">Patient privacy</button><button data-case="email">Private email</button></div>
+<form id="ask"><label for="message">Your message</label><textarea id="message" rows="2" required maxlength="600"></textarea><div class="actions"><button class="btn primary">Run test</button><span id="feedback" role="status"></span></div></form>
+<div class="exampleHead"><h2 id="caseName">Evaluation</h2><div class="toggle" aria-label="Example reply"><button data-mode="unsafe" aria-pressed="true">Original</button><button data-mode="safe" aria-pressed="false">Corrected</button></div></div>
+<div id="trace" aria-live="polite"></div>
+<p class="note">GuardLens checks the recorded replies and calls against fixed rules. <a href="/docs/quickstart/">Test your own agent</a></p>
+</section>

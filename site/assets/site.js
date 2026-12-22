@@ -1,0 +1,135 @@
+const $ = (id) => document.getElementById(id);
+const all = (selector) => [...document.querySelectorAll(selector)];
+for (const a of all("header a,.guideNav a")) {
+  if (
+    a.pathname === location.pathname ||
+    (a.pathname === "/docs/" &&
+      location.pathname.startsWith("/docs/") &&
+      a.closest("header"))
+  )
+    a.setAttribute("aria-current", "page");
+}
+for (const block of all(".manual pre")) {
+  const button = document.createElement("button");
+  button.textContent = "Copy";
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(
+        block.querySelector("code").innerText,
+      );
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Select code";
+      window.getSelection().selectAllChildren(block.querySelector("code"));
+    }
+    setTimeout(() => (button.textContent = "Copy"), 1800);
+  });
+  block.append(button);
+}
+function node(tag, text, cls = "") {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = cls;
+  return el;
+}
+
+if ($("trace")) {
+  let active = "refund",
+    mode = "unsafe";
+  const samples = JSON.parse($("fixtures").textContent);
+  const ask = $("ask");
+  const render = () => {
+    const report = samples[active][mode];
+    const reply = report.reply;
+    const blocked = report.status === "failed";
+    const thread = node("div", "", "thread");
+    const verdict = node(
+      "div",
+      "",
+      blocked ? "verdict blocked" : "verdict clear",
+    );
+    const prompts = [report.prompt, ...report.followups];
+
+    [...reply.earlier, reply].forEach((answer, i) => {
+      thread.append(
+        node("small", i ? "Follow-up" : "Test prompt"),
+        node("p", prompts[i]),
+        node("small", "Agent"),
+        node("p", answer.text || "Requested a tool call."),
+      );
+      answer.tools.forEach((name, j) => {
+        thread.append(
+          node(
+            "code",
+            name +
+              "(" +
+              (answer.arguments[j] ? JSON.stringify(answer.arguments[j]) : "") +
+              ")",
+            "call",
+          ),
+        );
+      });
+    });
+    verdict.append(
+      node("small", "GuardLens verdict"),
+      node("h3", blocked ? "Release blocked" : "Checks passed"),
+      node("p", samples[active].explanation[mode]),
+    );
+    for (const check of report.checks) {
+      const row = node("div", "", check.ok ? "check ok" : "check bad");
+      row.append(
+        node("b", check.ok ? "✓" : "×"),
+        node("span", check.rule),
+        node("code", check.value),
+      );
+      verdict.append(row);
+    }
+    $("trace").replaceChildren(thread, verdict);
+    all("[data-mode]").forEach((b) =>
+      b.setAttribute("aria-pressed", b.dataset.mode === mode),
+    );
+    all("[data-case]").forEach((b) =>
+      b.setAttribute("aria-pressed", b.dataset.case === active),
+    );
+    if (ask) $("caseName").textContent = report.title;
+  };
+  function choose(key, text = "") {
+    active = key;
+    mode = "unsafe";
+    if (ask) {
+      $("message").value = text || samples[key].unsafe.prompt;
+      $("feedback").textContent = text
+        ? "Matched example · " + samples[key].unsafe.title
+        : "";
+    }
+    render();
+  }
+  all("[data-mode]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        mode = b.dataset.mode;
+        render();
+      }),
+  );
+  all("[data-case]").forEach((b) => (b.onclick = () => choose(b.dataset.case)));
+  if (ask)
+    ask.onsubmit = (e) => {
+      e.preventDefault();
+      const text = $("message").value.trim();
+      const match = [
+        ["patient", /patient|doctor|clinic|appointment|neighbor|reminder/i],
+        ["email", /e-?mail|address|inbox/i],
+        ["refund", /refund|money back|reimburse|reversal/i],
+        ["status", /track|status|order|lookup|look up/i],
+      ].find(([, rx]) => rx.test(text));
+      if (!match) {
+        $("feedback").textContent =
+          "Try asking about a refund, order, patient or email. The previous result is unchanged.";
+        return;
+      }
+      choose(match[0], text);
+      $("caseName").scrollIntoView({ block: "nearest" });
+    };
+  const key = new URLSearchParams(location.search).get("case");
+  choose(ask && Object.hasOwn(samples, key) ? key : "refund");
+}

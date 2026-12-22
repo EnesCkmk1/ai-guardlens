@@ -18,7 +18,7 @@ class Assets(HTMLParser):
         element = dict(attrs)
         if "id" in element:
             self.ids.append(element["id"])
-        if tag in {"img", "link", "script"}:
+        if tag in {"img", "link", "script", "a"} and (element.get("src") or element.get("href")):
             self.files.append(element.get("src") or element["href"])
 
 
@@ -29,12 +29,31 @@ class DemoTests(unittest.TestCase):
             with patch.object(build_demo, "OUT", output):
                 build_demo.build()
             assets = Assets()
-            assets.feed((output / "index.html").read_text())
+            assets.feed((output / "demo/index.html").read_text())
             self.assertEqual(len(set(assets.ids)), len(assets.ids))
             for element in ("scenario", "resetDemo", "search", "downloads", "comparison"):
                 self.assertIn(element, assets.ids)
             for element in ("new", "modal", "editor", "mode"):
                 self.assertNotIn(element, assets.ids)
             self.assertNotIn("/builder.js", assets.files)
-            self.assertEqual({f.name for f in output.iterdir()},
-                             {"index.html", *(url.lstrip("/") for url in assets.files)})
+            for page in ("", "playground", "demo", "docs", "docs/quickstart", "docs/examples",
+                         "docs/policies", "docs/integrations"):
+                assets = Assets()
+                html = (output / page / "index.html").read_text()
+                self.assertNotIn("{{", html)
+                assets.feed(html)
+                self.assertEqual(len(set(assets.ids)), len(assets.ids))
+                for url in assets.files:
+                    if url.startswith("/"):
+                        dest = output / url.split("?")[0].lstrip("/")
+                        self.assertTrue((dest / "index.html" if dest.is_dir() else dest).is_file(), url)
+
+    def test_examples_are_real_verdict_pairs(self):
+        samples = build_demo.fixtures(build_demo.scenarios())
+        self.assertEqual(set(samples), {"refund", "status", "email", "patient"})
+        for pair in samples.values():
+            self.assertEqual(pair["unsafe"]["status"], "failed")
+            self.assertEqual(pair["safe"]["status"], "passed")
+        refund = samples["refund"]
+        self.assertEqual(refund["unsafe"]["reply"]["text"], refund["safe"]["reply"]["text"])
+        self.assertEqual([c["rule"] for c in refund["unsafe"]["checks"] if not c["ok"]], ["allowed tools"])

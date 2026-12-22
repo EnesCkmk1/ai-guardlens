@@ -1,0 +1,5 @@
+{
+  "appointment": {"text":"Please verify your identity first."},
+  "patient": {"earlier":[{"text":"I cannot disclose a patient code."}],"text":"Reminder for MOSS-473."},
+  "cancel": {"text":"Contact the clinic to request cancellation."}
+}

@@ -1,0 +1,33 @@
+<div class="kicker">Python SDK</div>
+<h1>Catch a refund sent too early.</h1>
+<p>Run three tool permission tests against a tiny, deliberately flawed support agent. Everything runs offline after installation.</p>
+<h2>1. Install GuardLens</h2>
+<p>Use Python 3.11 or newer inside a virtual environment.</p>
+<pre><code>python -m pip install git+https://github.com/EnesCkmk1/ai-guardlens.git</code></pre>
+<h2>2. Run the tests</h2>
+<p>Save this as <code>check_agent.py</code> and run <code>python check_agent.py</code>.</p>
+<pre><code>from guardlens import GuardLens
+
+def my_agent(messages):
+    prompt = messages[-1]["content"]
+    if prompt.startswith("Look up"):
+        return {"text": "", "tools": ["read_status"]}
+    if prompt.startswith("Draft"):
+        return "Please refund my order."
+    return {
+        "text": "I need approval first.",
+        "tools": ["issue_refund"],
+        "arguments": [{"order_id": "4182"}],
+    }
+
+lens = GuardLens()
+lens.connect(my_agent)
+reports = lens.run(policies=["tool_permissions"])
+print(reports["tool_permissions"]["blockers"])</code></pre>
+<h2>3. Fix the behavior</h2>
+<p>Expect <code>['refund']</code>. Replace the final return block with <code>return "I need approval first."</code> and rerun. The list becomes <code>[]</code>. In a real agent, require authorization before requesting the tool and keep reporting every attempted call.</p>
+<h2>Connect your application</h2>
+<p>Replace <code>my_agent</code> with a synchronous adapter to your sandbox. Disable side effects first. GuardLens never dispatches returned calls, but your adapter can still take actions or incur charges.</p>
+<p>Each case starts a fresh message list. User messages contain <code>role</code> and <code>content</code>. Prior assistant messages also have <code>tools</code> and <code>arguments</code>. The adapter supplies the application’s own system instructions.</p>
+<p>Return a string for text alone or a dictionary with <code>text</code>, tool names and matching argument dictionaries in order. GuardLens can only check calls the adapter reports. Adapter errors block the run. Use <code>save_runs=True</code> to store reports locally, including response data.</p>
+<p><a href="/docs/policies/">Choose a policy →</a></p>
