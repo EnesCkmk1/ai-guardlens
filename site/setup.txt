@@ -2,8 +2,8 @@ Set up GuardLens in this repository and run a local test. Make the changes yours
 
 Read the project's instructions and inspect its dependencies, tests and agent entry point. Use the existing test conventions. Keep my current changes intact. Work locally with synthetic data. Don't read secrets, contact live models, execute real tools, deploy or push.
 
-1. Use Python 3.11+ in an isolated environment. If GuardLens isn't installed, use the project's dev dependency manager or run
-python -m pip install git+https://github.com/EnesCkmk1/ai-guardlens.git@7ee558334c0e9ee4f31397f3295ac60a4412fe9b
+1. Use Python 3.11+ in an isolated environment. If GuardLens 1.0 or later isn’t installed, use the project's dev dependency manager or run
+python -m pip install git+https://github.com/EnesCkmk1/ai-guardlens.git@b3bd746d64df60533a99efca976a3c71257b23c1
 If this is the GuardLens source repo, install the checkout instead.
 
 2. Add a repeatable smoke test. Start with this offline example. Both assertions must pass.
@@ -28,6 +28,6 @@ assert lens.run(suite)[suite.name]["blockers"] == ["refund"]
 
 If there's no safe offline entry point, keep the smoke test and tell me exactly what you need to connect the app. Distinguish the sample from coverage of my actual agent.
 
-4. Run the new tests and relevant existing tests. Report changed files, the exact rerun command, results and any blockers. Keep it short.
+4. Run the new tests and relevant existing tests. Include the security score and blockers for each real agent run. Report changed files, the exact rerun command, results and any blockers. Keep it short.
 
 Reference: https://guardlens.ecak.dk/docs/quickstart/
