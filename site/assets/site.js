@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const all = (selector) => [...document.querySelectorAll(selector)];
 const current = location.pathname.replace(/\/?$/, "/");
 const menu = $("menu");
-menu.hidden = false;
+const header = menu.closest("header");
 for (const link of all(".choices a")) {
   link.insertAdjacentHTML("beforeend", icon("open", 18));
 }
@@ -23,8 +23,16 @@ document.addEventListener("keydown", (event) => {
   }
 });
 document.addEventListener("click", (event) => {
-  if (!event.target.closest("header")) toggleMenu(false);
+  // The icon is replaced on click, so the original target may already be detached.
+  if (
+    menu.getAttribute("aria-expanded") === "true" &&
+    !event.composedPath().includes(header)
+  ) {
+    toggleMenu(false);
+  }
 });
+header.classList.add("menu-ready");
+menu.hidden = false;
 for (const button of all("[data-copy-setup]")) {
   const original = [...button.childNodes];
   button.setAttribute("aria-live", "polite");

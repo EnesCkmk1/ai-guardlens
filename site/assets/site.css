@@ -188,7 +188,16 @@ header .links {
     gap: 3px;
   }
   #menu:not([hidden]) {
-    display: block;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+  header .links a {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 8px;
   }
   header .links {
     order: 3;
@@ -197,16 +206,13 @@ header .links {
     padding-top: 8px;
     border-top: 1px solid var(--line);
   }
-  header:has(#menu:not([hidden])) .links:not(.open) {
+  header.menu-ready .links:not(.open) {
     display: none;
   }
 }
 @media (max-width: 420px) {
   .navTools .github span {
     display: none;
-  }
-  .links a {
-    padding: 9px;
   }
 }
 
