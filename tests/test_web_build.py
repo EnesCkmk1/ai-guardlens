@@ -58,6 +58,15 @@ class DemoTests(unittest.TestCase):
                     self.assertIn(escape((output / "setup.txt").read_text().strip()), html)
                 assets.feed(html)
                 self.assertEqual(len(set(assets.ids)), len(assets.ids))
+                if page.startswith("docs"):
+                    self.assertIn("guideToggle", assets.ids)
+                    self.assertIn("guideLinks", assets.ids)
+                    anchors = [url[1:] for url in assets.files if url.startswith("#") and url != "#content"]
+                    self.assertTrue(anchors)
+                    for anchor in anchors:
+                        self.assertIn(anchor, assets.ids)
+                    self.assertEqual(html.count('aria-current="page"'), 1)
+                    self.assertIn(f'href="/{page}/" data-icon=', html)
                 for url in assets.files:
                     if url.startswith("/"):
                         dest = output / url.split("#")[0].split("?")[0].lstrip("/")

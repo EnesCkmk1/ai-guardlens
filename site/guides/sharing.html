@@ -5,13 +5,13 @@
 <p>The fragment after # holds the data. There is no report database. Anyone with the link can read, copy or alter it. You cannot revoke it. Keep the full URL and verify important results against the source workflow.</p>
 <h2>One run in a README</h2>
 <p>Open the shared report and copy its Markdown. Shields.io renders the score and gate. For a self-hosted SVG, run this from a checkout. A blocked run still writes the badge and returns exit code 1.</p>
-<pre><code>python guardlens.py examples/support.json \
+<pre data-language="Shell"><code>python guardlens.py examples/support.json \
   --replay examples/baseline.json --share --badge score.svg</code></pre>
 <p>Commit the SVG beside your README and link it to the printed URL. In Python, call <code>share_url(report)</code> or <code>score_badge(report)</code> from the guardlens module.</p>
 <h2>Keep badges current</h2>
 <p>See the <a href="https://github.com/EnesCkmk1/ai-guardlens/blob/main/.github/workflows/checks.yml">workflow</a> and <a href="https://github.com/EnesCkmk1/ai-guardlens/blob/main/.github/evaluate.py">aggregation script</a>. Our examples use two known-good fixtures. In your repository install GuardLens, replace those fixtures with fresh runs, adapt the build steps and change the reference label to match your data.</p>
 <p>On main, the workflow writes two SVGs and a report link to a dedicated <code>guardlens-reports</code> branch. Reserve this branch for generated files. Use the following in a public repository after replacing OWNER and REPO.</p>
-<pre><code>[![GuardLens score](https://raw.githubusercontent.com/OWNER/REPO/guardlens-reports/score.svg)](https://github.com/OWNER/REPO/tree/guardlens-reports)
+<pre data-language="Markdown"><code>[![GuardLens score](https://raw.githubusercontent.com/OWNER/REPO/guardlens-reports/score.svg)](https://github.com/OWNER/REPO/tree/guardlens-reports)
 [![Checks](https://raw.githubusercontent.com/OWNER/REPO/guardlens-reports/checks.svg)](https://github.com/OWNER/REPO/tree/guardlens-reports)</code></pre>
 <p>Badges show the most recent published evaluation. A build failure before evaluation leaves the previous badges in place. Check the commit linked from the branch. Image caches may take time to refresh.</p>
 <h2>Pull request comments</h2>

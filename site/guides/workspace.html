@@ -6,7 +6,7 @@
 <h2>Schedule a daily check</h2>
 <p>Under <strong>Automate with GitHub Actions</strong>, generate an upload key. In your repository go to Settings → Secrets and variables → Actions. Create a repository secret named <code>GUARDLENS_UPLOAD_TOKEN</code>. Never paste the key into a workflow or commit it. The key can append results to this project only. Revoke it from project settings if exposed.</p>
 <p>Save this workflow as <code>.github/workflows/agent-tests.yml</code> on your default branch. Supply your suite and a fresh replies file at the paths below. The example uses offline replays. It does not call a model. GitHub may delay scheduled jobs. Review Actions quotas for private repositories.</p>
-<pre><code>name: Daily GuardLens test
+<pre data-language="YAML"><code>name: Daily GuardLens test
 on:
   workflow_dispatch:
   schedule:
@@ -30,5 +30,5 @@ jobs:
 <p>Run the workflow manually once, then refresh your project. A blocking run still uploads its summary. The hosted dashboard reads saved results and never runs a model on your behalf.</p>
 <h2>Use your own model</h2>
 <p>To run live tests, configure your trusted Chat Completions endpoint on your machine. Keep <code>GUARDLENS_TOKEN</code> and <code>GUARDLENS_UPLOAD_TOKEN</code> separate. Your provider may charge for live requests. You can run without <code>--sync</code> to keep the entire evaluation local.</p>
-<pre><code>guardlens suite.json --model my-model --sync</code></pre>
+<pre data-language="Shell"><code>guardlens suite.json --model my-model --sync</code></pre>
 <p>In Python call <code>sync_report(report)</code> from the guardlens module once per completed report.</p>

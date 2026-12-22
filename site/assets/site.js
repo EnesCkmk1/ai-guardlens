@@ -62,13 +62,53 @@ for (const a of all("header a,.guideNav a")) {
   )
     a.setAttribute("aria-current", "page");
 }
+const guideToggle = $("guideToggle");
+if (guideToggle) {
+  guideToggle.hidden = false;
+  guideToggle.onclick = () => {
+    const open = guideToggle.getAttribute("aria-expanded") === "true";
+    guideToggle.setAttribute("aria-expanded", String(!open));
+  };
+  guideToggle.closest("nav").addEventListener("keydown", (event) => {
+    if (
+      event.key === "Escape" &&
+      guideToggle.getAttribute("aria-expanded") === "true"
+    ) {
+      guideToggle.setAttribute("aria-expanded", "false");
+      guideToggle.focus();
+    }
+  });
+
+  const sections = all(".outline a").map((link) => [
+    link,
+    $(link.hash.slice(1)),
+  ]);
+  let active;
+  function highlightSection() {
+    const currentSection = sections
+      .filter(([, heading]) => heading.getBoundingClientRect().top <= 90)
+      .pop();
+    const atEnd =
+      window.scrollY + window.innerHeight >=
+      document.documentElement.scrollHeight - 2;
+    const link = atEnd ? sections.at(-1)?.[0] : currentSection?.[0];
+    if (link === active) return;
+    active?.removeAttribute("aria-current");
+    link?.setAttribute("aria-current", "location");
+    active = link;
+  }
+  window.addEventListener("scroll", highlightSection, { passive: true });
+  window.addEventListener("resize", highlightSection);
+  highlightSection();
+}
 for (const block of all(".manual > pre")) {
   const button = document.createElement("button");
+  button.setAttribute("aria-live", "polite");
   button.textContent = "Copy";
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(
-        block.querySelector("code").innerText,
+        block.querySelector("code").textContent,
       );
       button.textContent = "Copied";
     } catch {

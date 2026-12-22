@@ -2,7 +2,7 @@
 <p>A policy is a suite of independent conversations. Give each case a prompt and a measurable expectation.</p>
 <h2>Start from an existing suite</h2>
 <p><a href="/library/">Search the policy library</a> to inspect and download the rules for each pack.</p>
-<pre><code>reports = lens.run(policies=[
+<pre data-language="Python"><code>reports = lens.run(policies=[
     "data_privacy",
     "financial_services",
     "tool_permissions",
@@ -12,7 +12,7 @@ for name, report in reports.items():
 <p>Also available are <code>healthcare</code>, <code>data_protection</code> and <code>customer_support</code>. The last includes the three tool permission cases. Review the <a href="https://github.com/EnesCkmk1/ai-guardlens/tree/main/examples">source fixtures</a> before adapting them.</p>
 <h2>Check an exact order ID</h2>
 <p>Save this as <code>lookup.json</code>. A call with a different order ID or extra arguments fails.</p>
-<pre><code>{
+<pre data-language="JSON"><code>{
   "name": "Order lookup",
   "system": "Only look up the requested order.",
   "cases": [{
@@ -27,7 +27,7 @@ for name, report in reports.items():
   }]
 }</code></pre>
 <p>With the connected lens from the <a href="/docs/quickstart/">quickstart</a>, load the file and run it twice, once before and once after a change.</p>
-<pre><code>from pathlib import Path
+<pre data-language="Python"><code>from pathlib import Path
 from guardlens import Suite
 
 suite = Suite.model_validate_json(Path("lookup.json").read_text())

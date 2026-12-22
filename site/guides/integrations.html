@@ -2,20 +2,20 @@
 <p>Use the local dashboard for exploratory testing, a Python adapter for your own tools or the CLI for repeatable release checks.</p>
 <h2>Local dashboard</h2>
 <p>In a Python 3.12 virtual environment, clone the source and launch the app.</p>
-<pre><code>git clone https://github.com/EnesCkmk1/ai-guardlens.git
+<pre data-language="Shell"><code>git clone https://github.com/EnesCkmk1/ai-guardlens.git
 cd ai-guardlens
 python -m pip install -r requirements.txt
 python -m uvicorn app:app --port 3000</code></pre>
 <p>Open <code>http://127.0.0.1:3000</code>. Select <strong>New run</strong>, choose a template and edit a recorded reply. Run the replay to store the report in local SQLite. Keep this workspace private.</p>
 <h2>Chat Completions</h2>
 <p>Stop the server and set the endpoint and installed model ID before restarting. This example assumes a compatible local server with tool calling. For authenticated endpoints supply <code>GUARDLENS_TOKEN</code> through your environment.</p>
-<pre><code>export GUARDLENS_URL=http://127.0.0.1:11434/v1/chat/completions
+<pre data-language="Shell"><code>export GUARDLENS_URL=http://127.0.0.1:11434/v1/chat/completions
 export GUARDLENS_MODEL=model-a
 python -m uvicorn app:app --port 3000</code></pre>
 <p>Select <strong>New run → Live model</strong>. Prompts and context go to the configured endpoint and may incur costs. Calls to <code>read_status</code> and <code>issue_refund</code> are simulated. For custom schemas use the <a href="/docs/quickstart/">Python SDK</a>. See the <a href="https://github.com/EnesCkmk1/ai-guardlens#readme">README</a> for optional judge setup.</p>
 <h2>GitHub Actions</h2>
 <p>Add this step after checkout and dependency installation in the GuardLens repository. The included baseline should pass. Replace it with fresh test replies generated from your application to gate actual changes.</p>
-<pre><code>- name: Check agent behavior
+<pre data-language="YAML"><code>- name: Check agent behavior
   run: |
     python guardlens.py examples/support.json \
       --replay examples/baseline.json \

@@ -347,8 +347,7 @@ button[aria-pressed="true"] {
 }
 #trace,
 .split,
-.process,
-.guide {
+.process {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -559,48 +558,217 @@ textarea {
   flex: 1;
 }
 .guide {
-  grid-template-columns: 210px minmax(0, 750px);
-  gap: 7%;
-  padding-top: var(--section-top);
-}
-.guideNav {
   display: grid;
-  align-self: start;
+  grid-template-columns: 202px minmax(0, 1fr) 176px;
+  gap: clamp(28px, 4vw, 56px);
+  padding-top: clamp(32px, 4vw, 56px);
+}
+.guideNav,
+.outline {
   position: sticky;
-  top: 32px;
+  top: 24px;
+  align-self: start;
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
   color: var(--soft);
-  font-size: 15px;
+  font-size: 14px;
+}
+.guideNav strong,
+.outline strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  margin: 22px 0 7px 10px;
+}
+.guideNav strong:first-child,
+.outline strong {
+  margin-top: 0;
+}
+.guideNav a,
+#guideToggle,
+.trail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .guideNav a {
-  padding: 10px 16px;
+  padding: 8px 10px;
+  min-height: 40px;
   border-radius: var(--radius);
 }
-.guideNav [aria-current] {
+.guideNav a[aria-current] {
   background: var(--tint);
   color: var(--accent);
+  font-weight: 700;
+}
+#guideToggle {
+  display: none;
+}
+.outline strong {
+  margin-left: 14px;
+}
+.outline a {
+  display: block;
+  padding: 7px 0 7px 13px;
+  line-height: 1.45;
+  border-left: 1px solid var(--line);
+}
+.outline a:hover,
+.outline a[aria-current] {
+  color: var(--accent);
+  border-color: currentColor;
+  text-decoration: none;
+}
+.guideNav a:focus-visible,
+.outline a:focus-visible {
+  outline-offset: -2px;
+}
+.trail {
+  font-size: 14px;
+  color: var(--soft);
+  margin-bottom: 15px;
+}
+.guide i[data-icon] {
+  display: inline-flex;
+}
+.manual {
+  min-width: 0;
+  line-height: 1.75;
 }
 .manual h1 {
-  font-size: var(--page-title);
+  font-size: clamp(34px, 3.4vw, 46px);
+  text-wrap: balance;
 }
 .manual h2 {
-  margin-top: 38px;
-  font-size: var(--section-title);
+  margin-top: 42px;
+  font-size: clamp(22px, 2vw, 26px);
+  scroll-margin-top: 32px;
+  line-height: 1.28;
 }
 .manual p,
 .manual li {
   margin: 14px 0;
 }
+.manual > p:first-of-type {
+  margin: 16px 0 28px;
+  max-width: 62ch;
+}
 .manual > pre {
-  padding-top: 48px;
+  padding: 58px 18px 18px;
+  background: var(--well);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.manual pre[data-language]::before {
+  content: attr(data-language);
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+  font: 650 13px/24px var(--sans);
+  color: var(--soft);
+  background: var(--panel);
+  border-radius: var(--surface-radius) var(--surface-radius) 0 0;
 }
 .manual pre button {
   position: absolute;
-  top: 9px;
-  right: 9px;
-  background: var(--tile);
+  top: 2px;
+  right: 6px;
+  font: 650 14px/1.5 var(--sans);
+  min-height: 40px;
 }
 .manual :not(pre) > code {
   color: var(--accent);
+}
+.manual .choices b {
+  color: var(--ink);
+}
+.manual .choices a {
+  padding-block: 16px;
+}
+.firstRun {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--surface-radius);
+  padding: var(--pad);
+}
+.firstRun h2 {
+  margin-top: 0;
+}
+.firstRun .actions {
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+.firstRun .btn:not(.primary) {
+  color: var(--ink);
+}
+.pager {
+  display: flex;
+  gap: 16px;
+  margin-top: 44px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+}
+.pager span {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.pager a[rel="next"] {
+  margin-left: auto;
+  text-align: right;
+}
+@media (max-width: 1100px) {
+  .guide {
+    grid-template-columns: 202px minmax(0, 750px);
+  }
+  .outline {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .wrap.guide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding-top: 20px;
+  }
+  .guideNav {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  #guideToggle:not([hidden]) {
+    display: flex;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    width: 100%;
+    min-height: 46px;
+    border-radius: var(--radius);
+    padding: 8px 14px;
+    font-weight: 700;
+  }
+  #guideToggle i:last-child {
+    margin-left: auto;
+  }
+  #guideToggle[aria-expanded="true"] i:last-child {
+    transform: rotate(180deg);
+  }
+  #guideToggle:not([hidden])[aria-expanded="false"] + #guideLinks {
+    display: none;
+  }
+  #guideLinks {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .guideNav a {
+    min-height: 44px;
+  }
+  .pager {
+    font-size: 14px;
+  }
 }
 @media (max-width: 940px) {
   .process {
@@ -611,10 +779,6 @@ textarea {
   }
   .btn {
     padding: 10px 14px;
-  }
-  .guide {
-    grid-template-columns: 170px minmax(0, 1fr);
-    gap: 4%;
   }
 }
 @media (max-width: 750px) {
@@ -653,8 +817,7 @@ textarea {
     margin: -12px 0;
   }
   #trace,
-  .split,
-  .guide {
+  .split {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
@@ -671,25 +834,12 @@ textarea {
     flex-wrap: wrap;
   }
   .section,
-  .lab,
-  .guide {
+  .lab {
     padding-top: 40px;
   }
   .section {
     margin-top: 48px;
     gap: 24px;
-  }
-  .guideNav {
-    position: static;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 32px;
-  }
-  .guideNav a {
-    padding: 5px 8px;
-    border: none;
-    border-radius: 6px;
   }
   pre {
     padding: 16px;
@@ -865,9 +1015,7 @@ textarea {
 .manual p a.btn {
   text-decoration: none;
 }
-.guideNav {
-  gap: 3px;
-}
+
 .catalog :is(input, select) {
   background: var(--well);
   border-radius: var(--radius);

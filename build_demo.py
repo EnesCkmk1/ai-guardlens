@@ -1,5 +1,6 @@
 """Publish only the static UI and evaluated synthetic scenarios."""
 import json
+import re
 from html import escape
 from pathlib import Path
 from shutil import copyfile, copytree
@@ -72,8 +73,72 @@ def build():
 
 
 SITE = ROOT / "site"
-GUIDES = {"": "Documentation", "llm": "LLM setup", "connect": "Connect an agent", "quickstart": "Quickstart", "policies": "Policies",
-          "integrations": "Integrations", "sharing": "Reports & badges", "workspace": "Workspace", "examples": "Examples"}
+GUIDES = {
+    "Get started": [
+        ("", "Overview", "docs"),
+        ("quickstart", "Python quickstart", "sdk"),
+        ("llm", "LLM setup", "setup"),
+        ("connect", "Connect an agent", "branch"),
+    ],
+    "Design tests": [
+        ("policies", "Write a policy", "policy"),
+        ("examples", "Worked examples", "examples"),
+    ],
+    "Track and share": [
+        ("workspace", "Workspace", "history"),
+        ("integrations", "Dashboard and CI", "integration"),
+        ("sharing", "Reports and badges", "export"),
+    ],
+}
+
+
+def documentation(write):
+    pages = [(group, slug, name, icon) for group, items in GUIDES.items()
+             for slug, name, icon in items]
+
+    def url(slug):
+        return f"/docs/{slug}/" if slug else "/docs/"
+
+    for index, (group, slug, name, _) in enumerate(pages):
+        menu = []
+        for label, items in GUIDES.items():
+            menu.append(f'<strong>{label}</strong>')
+            for key, title, icon in items:
+                current = ' aria-current="page"' if key == slug else ""
+                menu.append(f'<a href="{url(key)}" data-icon="{icon}"{current}>{title}</a>')
+
+        content = (SITE / "guides" / f"{slug or 'index'}.html").read_text()
+        outline = []
+        for heading in re.findall(r"<h2>([^<]+)</h2>", content):
+            anchor = re.sub("[^a-z0-9]+", "-", heading.lower()).strip("-")
+            content = content.replace(f"<h2>{heading}</h2>", f'<h2 id="{anchor}">{heading}</h2>')
+            outline.append(f'<a href="#{anchor}">{heading}</a>')
+
+        pager = []
+        for offset, rel, direction in [(-1, "prev", "Previous"), (1, "next", "Next")]:
+            if 0 <= index + offset < len(pages):
+                _, key, title, _ = pages[index + offset]
+                pager.append(f'<a rel="{rel}" href="{url(key)}"><span>{direction}</span>{title}</a>')
+
+        body = f"""
+        <div class="wrap guide">
+          <nav class="guideNav" aria-label="Documentation">
+            <button id="guideToggle" aria-expanded="false" aria-controls="guideLinks" hidden>
+              <i data-icon="list"></i>Browse guides<i data-icon="down"></i>
+            </button>
+            <div id="guideLinks">{''.join(menu)}</div>
+          </nav>
+          <article class="manual">
+            <div class="trail"><a href="/docs/">Docs</a><i data-icon="right"></i>{group}</div>
+            {content}
+            <nav class="pager" aria-label="Adjacent guides">{''.join(pager)}</nav>
+          </article>
+          <nav class="outline" aria-label="On this page">
+            <strong>On this page</strong>{''.join(outline)}
+          </nav>
+        </div>"""
+        write("docs/" + slug, name if slug else "Documentation",
+              f"GuardLens {name.lower()} for Python agent testing.", body)
 
 
 def fixtures(packs):
@@ -182,11 +247,7 @@ def pages(packs):
     library(write)
     write("report", "Shared report", "Read a GuardLens evaluation summary.",
           (SITE / "report.html").read_text())
-    links = "".join(f'<a href="/docs/{slug + "/" if slug else ""}">{name}</a>' for slug, name in GUIDES.items())
-    for slug, name in GUIDES.items():
-        content = (SITE / "guides" / f"{slug or 'index'}.html").read_text()
-        write("docs/" + slug, name, f"GuardLens {name.lower()} for Python agent testing.",
-              f'<div class="wrap guide"><nav class="guideNav">{links}</nav><article class="manual">{content}</article></div>')
+    documentation(write)
 
 
 if __name__ == "__main__":
