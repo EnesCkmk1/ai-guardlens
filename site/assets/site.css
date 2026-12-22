@@ -358,6 +358,9 @@ textarea {
   border-radius: var(--surface-radius);
   background: var(--panel);
 }
+#trace {
+  overflow: hidden;
+}
 .thread,
 #trace .verdict {
   padding: clamp(22px, 3vw, 40px);
@@ -405,7 +408,6 @@ pre {
     color-mix(in srgb, var(--tone) 6%, transparent),
     transparent
   );
-  border-radius: inherit;
 }
 #trace .verdict h3,
 #trace .check b {
