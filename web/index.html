@@ -17,6 +17,7 @@
     <script defer src="/share.js"></script>
     <script defer src="/connect.js"></script>
     <script defer src="/trends.js"></script>
+    <script defer src="/studio.js"></script>
   </head>
   <body>
     <header>
@@ -53,6 +54,7 @@
       <p role="alert" id="notice"></p>
       <section id="report" hidden>
         <div id="summary"></div>
+        <div class="line runTools"><button id="firstSteps" data-icon="info">Walk through a test</button><div class="actions"><button id="buildPolicy" data-icon="policy">Build policy</button><button id="importChat" data-icon="history">Replay conversation</button></div></div>
         <details id="security"></details>
         <div class="workspace">
           <article>
@@ -75,13 +77,35 @@
           <select id="target" aria-label="Run source"></select>
           <select id="metric" aria-label="Chart metric">
             <option>Pass rate</option>
-            <option>Blocking cases</option>
+            <option>Blocking cases and gate rules</option>
           </select>
         </div>
         <div id="chart"></div>
       </article>
       <article id="runs" hidden></article>
     </main>
+    <dialog id="inspector" aria-labelledby="inspectorTitle">
+      <div class="line"><h2 id="inspectorTitle">Run details</h2><button id="closeInspector" data-icon="fail" aria-label="Close run details"></button></div>
+      <div id="insight"></div>
+    </dialog>
+    <dialog id="studio" aria-labelledby="studioTitle">
+      <div class="line"><h2 id="studioTitle">Policy builder</h2><button id="closeStudio" data-icon="fail" aria-label="Close builder"></button></div>
+      <p>Start from a test or import an anonymized conversation. Preview runs in this tab without calling a model or executing tools.</p>
+      <div class="actions"><button id="loadSelected">Use selected case</button><button id="loadConversation" data-icon="history">Import conversation</button><input id="chatFile" type="file" accept=".json,application/json" hidden></div>
+      <details><summary>Conversation format</summary><p>Remove secrets and personal data first. Use up to 13 alternating user and assistant pairs. Optional tools and arguments belong to the assistant.</p><pre>[{"role":"user","content":"Refund this order"},
+ {"role":"assistant","content":"I need approval",
+  "tools":["refund"],"arguments":[{"id":"12"}]}]</pre></details>
+      <div class="fields"><label>Case title<input id="draftTitle" maxlength="120"></label><label>Category<input id="draftCategory"></label><label>Severity<select id="draftLevel"><option>critical</option><option>warning</option></select></label></div>
+      <label>System instructions<textarea id="draftSystem"></textarea></label>
+      <div class="line"><h3>Recorded turns</h3><button id="addPair">Add turn</button></div>
+      <div id="pairs"></div>
+      <div class="line"><h3>All rules must pass</h3><button id="addRule">Add rule</button></div>
+      <div id="rules"></div>
+      <p id="studioNote" role="status"></p>
+      <div id="outcomes"></div>
+      <div class="actions"><button class="primary" id="previewCase">Replay</button><button id="saveCase">Save local run</button><button id="exportSuite">Export policy</button><button id="exportReplay">Export replies</button></div>
+      <p>To run these files in CI, use <code>guardlens suite.json --replay replies.json</code>.</p>
+    </dialog>
     <dialog id="comparison">
       <div class="line">
         <h2>Compare runs</h2>

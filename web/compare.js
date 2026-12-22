@@ -30,6 +30,19 @@ function runLabel(r) {
 }
 async function compareRuns(left, right) {
   comparisons = await api("runs");
+  if (!right) {
+    const current = comparisons.find((r) => r.id === Number(left));
+    const matches = comparisons.filter(
+      (r) => r.signature === current.signature && r.id !== current.id,
+    );
+    const prior =
+      matches.find((r) => r.id < current.id && r.label === report.baseline) ||
+      matches.find((r) => r.id < current.id);
+    if (prior) {
+      right = current.id;
+      left = prior.id;
+    }
+  }
   $("reference").replaceChildren(
     ...comparisons.map((r) => new Option(runLabel(r), r.id)),
   );
@@ -60,6 +73,9 @@ async function refreshPair() {
   }
   const [a, b] = await Promise.all(ids.map((id) => api("runs/" + id)));
   if (rev !== renderVersion) return;
+  const diff = changes(
+    b.results.map((r, i) => ({ ...r, previous: a.results[i].status })),
+  );
   const changed = a.results.filter(
     (r, i) => r.status !== b.results[i].status,
   ).length;
@@ -68,9 +84,10 @@ async function refreshPair() {
     i,
   ) => `<button data-index="${i}"><small>OPEN #${ids[i]}</small>
     <strong>${r.passed}/${r.results.length} passed</strong>
-    <span class="${r.blockers.length ? "failed" : "passed"}">${r.blockers.length} blocking</span></button>`;
+    <span class="${r.blockers.length || r.gate_failures?.length ? "failed" : "passed"}">${r.blockers.length} blocking cases${r.gate_failures?.length ? " · Gate blocked" : ""}</span></button>`;
   $("matrix").innerHTML =
     `<div class="fields scores">${card(a, 0)}${card(b, 1)}</div>
+  <div class="diffStats"><span class="failed">${diff.regressed} regressions</span><span class="passed">${diff.fixed} fixed</span><span>${diff.unresolved} unresolved</span></div>
   ${a.judge ? "<p>Semantic judge · " + esc(a.judge) + "</p>" : ""}
   <div class="line"><h3>${esc(a.name)} · ${changed} changed</h3>
   <label><input id="diffOnly" type="checkbox"> Changes only</label></div>`;
@@ -83,7 +100,15 @@ async function refreshPair() {
           openRun(ids[btn.dataset.index]);
         }),
     );
-  for (const [i, left] of a.results.entries()) {
+  const priority = (i) =>
+    a.results[i].status === "passed" && b.results[i].status !== "passed"
+      ? 0
+      : a.results[i].status !== b.results[i].status
+        ? 1
+        : 2;
+  for (const [i, left] of [...a.results.entries()].sort(
+    ([i], [j]) => priority(i) - priority(j),
+  )) {
     const right = b.results[i];
     const detail = document.createElement("details");
     detail.className = left.status === right.status ? "same" : "different";

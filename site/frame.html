@@ -15,17 +15,22 @@
 <script defer src="/icons.js"></script>
 {{scripts}}
 <script defer src="/assets/site.js"></script>
+<script defer src="/assets/palette.js"></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header><nav class="wrap" aria-label="Main">
 <a href="/" class="brand"><img src="/mark.svg" width="36" height="36" alt="">GuardLens</a>
 <div class="links" id="navigation"><a href="/playground/">Playground</a><a href="/demo/">Dashboard</a><a href="/library/">Library</a><a href="/docs/">Docs</a></div>
-<div class="navTools"><a class="github" data-icon="github" aria-label="GitHub" title="GitHub" href="https://github.com/EnesCkmk1/ai-guardlens"></a>
+<div class="navTools"><button id="openSearch" data-icon="search" aria-label="Search GuardLens" title="Search (Ctrl or ⌘ K)" aria-keyshortcuts="Control+k Meta+k"></button><a class="github" data-icon="github" aria-label="GitHub" title="GitHub" href="https://github.com/EnesCkmk1/ai-guardlens"></a>
 <button id="theme" aria-label="Switch color theme"></button>
 <a class="workLink" href="/workspace/">Workspace</a>
 <button id="menu" data-icon="menu" aria-label="Menu" aria-controls="navigation" aria-expanded="false" hidden></button></div>
 </nav></header>
+<dialog id="palette" aria-label="Search GuardLens">
+<div class="searchLine"><i data-icon="search"></i><input id="lookup" type="search" autocomplete="off" placeholder="Search guides, tests and pages" aria-label="Search guides, tests and pages"><button id="closeSearch" aria-label="Close search" data-icon="fail"></button></div>
+<div id="hits"></div><p id="hitCount" role="status"></p>
+</dialog>
 <main id="content" data-route="{{route}}">{{content}}</main>
 <footer><div class="wrap"><a class="brand" href="/"><img src="/mark.svg" alt="" width="27" height="27">GuardLens</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/policies/">Policies</a><a href="https://github.com/EnesCkmk1/ai-guardlens">Source code</a></div></footer>
 </body></html>

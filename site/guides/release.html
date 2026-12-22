@@ -1,0 +1,17 @@
+<h1>Decide when to ship</h1>
+<p>GuardLens blocks a release when a critical case fails, a previously passing case fails or a test returns an error. Add stricter requirements for your project with a gate file.</p>
+<h2>Record a reference run</h2>
+<p>Save a report from a trusted version of your agent. Use the same prompts, policies and judge settings when you evaluate the next version.</p>
+<pre data-language="Shell"><code>guardlens suite.json --replay trusted-replies.json --out baseline.json</code></pre>
+<h2>Configure a release gate</h2>
+<p>Open <strong>Release gate</strong> in the <a href="/demo/">dashboard</a> to preview stricter requirements. Export <code>gate.json</code> and pass it to the CLI to enforce them. The preview leaves the recorded result unchanged.</p>
+<pre data-language="JSON"><code>{
+  "min_pass_percent": 95,
+  "max_failed_warnings": 0,
+  "require_baseline": true
+}</code></pre>
+<pre data-language="Shell"><code>guardlens suite.json --replay replies.json --baseline baseline.json --gate gate.json --out result.json</code></pre>
+<p>Use a trusted prior report from the same suite as the baseline. Each field is optional. Defaults are 0 percent, 500 warnings and no baseline requirement. A failed critical case, regression or error always blocks release. Exit code 1 also signals a failed custom requirement. Use the full JSON report, badge or CI summary when a custom gate alone blocks release. Numeric snapshots cannot represent that outcome.</p>
+<h2>Compare changes</h2>
+<p>Choose <strong>Compare runs</strong> and check the reference on the left. A regression means a pass became a failure or error. Fixed cases now pass. Unresolved cases remain failed or errored. Expand any case to inspect both conversations, including tool arguments. Changes only filters by case status.</p>
+<p>A comparison is for inspection. Pass <code>--baseline</code> to the CLI to enforce regressions in a release check. See <a href="/docs/integrations/#github-actions">GitHub Actions</a> for workflow setup.</p>

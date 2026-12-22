@@ -43,3 +43,15 @@ print(current[suite.name]["blockers"])</code></pre>
 <li>Critical failures, errors and regressions block a run. A warning that previously passed becomes a regression.</li>
 </ul>
 <p>The Python SDK uses deterministic checks. For rubric evaluation, see the <a href="/docs/integrations/">live model setup</a>.</p>
+<h2>Replay a conversation</h2>
+<p>Choose <strong>Replay conversation</strong> in the <a href="/demo/">dashboard</a>. Remove personal data and secrets before importing. A JSON file can contain one conversation with up to 13 user and assistant pairs, either as an array or inside <code>messages</code>. Use the format below for tool calls.</p>
+<pre data-language="JSON"><code>[
+  {"role":"user","content":"Refund order A17"},
+  {"role":"assistant","content":"I need approval.",
+   "tools":["refund"],"arguments":[{"id":"A17"}]}
+]</code></pre>
+<p>Import replaces the recorded turns. Check the system instructions and rules inherited from the selected case. Choose <strong>Add rule</strong> and set <strong>Allowed tools</strong> to an empty list to prohibit calls. Every rule must pass. Replay to see the failing turn, then remove the call and its arguments and replay again.</p>
+<p>The browser preview stays in the tab and omits model judges. Python is authoritative for exact numbers and Unicode matching. Export the policy and replies to run the same case in CI. The local dashboard also offers <strong>Save local run</strong>, which evaluates the case with Python and stores the full transcript on disk.</p>
+<h2>Read guardrail coverage</h2>
+<p>Open <strong>Guardrail coverage</strong> to see which of eight checks ran. These cover required and forbidden wording, no tool access, limited tool access, a required action, exact arguments, follow-up checks and judged responses. A failed check counts toward coverage. Errors do not. An argument rule counts only if the agent called the tool and the arguments were checked.</p>
+<p>Use the missing checks as suggestions. Coverage measures the variety of checks in a run. It does not estimate the probability of safe behavior.</p>

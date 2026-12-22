@@ -1404,3 +1404,100 @@ html {
     flex: 1;
   }
 }
+#openSearch,
+#closeSearch {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 42px;
+  padding: 0;
+  color: var(--soft);
+}
+#openSearch:hover,
+#closeSearch:hover {
+  color: var(--ink);
+}
+#openSearch svg {
+  width: 19px;
+  height: 19px;
+}
+#palette {
+  padding: 0;
+  width: min(610px, 94%);
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--surface-radius);
+  margin: min(12vh, 100px) auto auto;
+}
+#palette::backdrop {
+  background: #080c0bb5;
+}
+.searchLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 22px;
+  border-bottom: 1px solid var(--line);
+}
+#lookup {
+  border: 0;
+  background: none;
+  min-width: 0;
+  flex: 1;
+  padding: 8px 0;
+  font: 500 16px var(--sans);
+}
+#hits {
+  max-height: 50dvh;
+  overflow: auto;
+  padding: 8px;
+}
+#hits :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 6px;
+  gap: 12px;
+  font-size: 15px;
+}
+#hits small {
+  font: 500 13px var(--sans);
+  text-transform: none;
+  letter-spacing: 0;
+  margin: 0;
+  text-align: right;
+}
+#hits :is(a, button):is(:hover, :focus-visible),
+#palette:has(#lookup:focus) #hits > :first-child {
+  background: var(--tile);
+  color: var(--accent);
+  text-decoration: none;
+}
+#hitCount {
+  padding: 12px 20px;
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+}
+.catalog details {
+  scroll-margin-top: 24px;
+}
+@media (max-width: 980px) {
+  .navTools .github {
+    display: none;
+  }
+}
+@media (max-width: 425px) {
+  #openSearch {
+    width: 34px;
+  }
+}
+@media (max-width: 390px) {
+  header .brand {
+    font-size: 0;
+    gap: 0;
+  }
+}

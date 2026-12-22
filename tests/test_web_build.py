@@ -1,4 +1,5 @@
 """Check the hosted artifact separately from the local application."""
+import json
 import tempfile
 from guardlens import Suite
 import unittest
@@ -105,6 +106,14 @@ class DemoTests(unittest.TestCase):
             output = Path(directory)
             with patch.object(build_demo, "OUT", output):
                 build_demo.build()
+            index = json.loads((output / "search.txt").read_text())
+            self.assertTrue(any("Configure a release gate" in title for title, *_ in index))
+            for title, group, url, body in index:
+                route, _, anchor = url.partition("#")
+                page = output / route.lstrip("/") / "index.html"
+                self.assertTrue(page.exists(), url)
+                if anchor:
+                    self.assertIn(f'id="{anchor}"', page.read_text(), url)
             header = (output / "index.html").read_text().split("<header>")[1].split("</header>")[0]
             for page in output.rglob("index.html"):
                 with self.subTest(page=page):
@@ -115,6 +124,11 @@ class DemoTests(unittest.TestCase):
                     assets = Assets()
                     assets.feed(html)
                     self.assertEqual(assets.files.count("/assets/site.js"), 1)
+                    self.assertEqual(assets.files.count("/assets/palette.js"), 1)
+                    self.assertIn("openSearch", assets.ids)
+                    if route == "/demo/":
+                        for name in ("studio", "buildPolicy", "previewCase", "importChat", "inspector"):
+                            self.assertIn(name, assets.ids)
                     self.assertEqual(len(assets.ids), len(set(assets.ids)))
                     for url in ("/dashboard.js", "/assets/workspace.js"):
                         expected = "/demo/" if url == "/dashboard.js" else "/workspace/"

@@ -28,7 +28,7 @@ For automated uploads, create a write-only project key and supply it through `GU
 
 1. Choose **Connect agent**, then a source and policy pack.
 2. Optionally send a short description to a configured model to draft three cases. Review the rules and explicitly select the drafts you want.
-3. Run the selected tests. Expand **Security score** to see category coverage and open a failed case for suggested fixes.
+3. Run the selected tests. Open **Guardrail coverage** to see which checks ran and open a failed case for suggested fixes.
 
 Reports include a `security` object. Passing critical cases earn 3 points and passing warnings earn 1. Failures and errors earn none. The score is the percentage of available points earned, rounded down. A critical failure, regression or error blocks the release at any score. Only compare scores for equivalent tests.
 
@@ -153,6 +153,10 @@ The second command exits **1** intentionally. Without a baseline the incorrect r
 | 2 | Invalid input or configuration |
 
 Use a trusted report from the same suite as your baseline. Changing the system message, cases, order or rules requires a new baseline. A regression means a previously passing case now fails or errors. Missing responses count as errors. The pass rate includes every case in the denominator.
+
+For stricter release checks, export `gate.json` from **Release gate** and pass `--gate gate.json` to the CLI. You can set `min_pass_percent` (0–100), `max_failed_warnings` (0–500) and `require_baseline` (boolean). These rules can only add blockers. The report lists them under `gate_failures` separately from blocking case IDs. See the [CI guide](https://guardlens.ecak.dk/docs/release/#configure-a-release-gate).
+
+Use **Build policy** or **Replay conversation** in the [dashboard](https://guardlens.ecak.dk/demo/) to preview combined checks on an anonymized transcript and export a policy and replies. The [import guide](https://guardlens.ecak.dk/docs/policies/#replay-a-conversation) includes an example. Press Ctrl+K or ⌘K on the site to search documentation, policies and the open run.
 
 The [workflow](.github/workflows/checks.yml) tests the evaluator and passing fixture. To gate your own app, generate a fresh replies file from your test environment on each change and substitute it for the fixture. Make the job a required check in branch protection if you want to prevent merges.
 

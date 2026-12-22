@@ -57,7 +57,7 @@ def dashboard():
         <label id="scenarioPicker"><span data-icon="down">Scenario</span>
         <select id="scenario" aria-label="Change demo scenario"></select></label>""")
     html = html.replace('<!-- demo reset -->', '<button id="resetDemo" data-icon="reset">Reset demo</button>')
-    scripts = ("index", "compare", "demo", "reports", "connect", "trends")
+    scripts = ("index", "compare", "demo", "reports", "connect", "trends", "studio")
     code = "\n;\n".join((WEB / f"{name}.js").read_text() for name in scripts)
     (OUT / "dashboard.js").write_text(
         "window.startDashboard = function () {\n" + code +
@@ -97,12 +97,13 @@ GUIDES = {
     "Track and share": [
         ("workspace", "Workspace", "history"),
         ("integrations", "Dashboard and CI", "integration"),
+        ("release", "Release gates", "branch"),
         ("sharing", "Reports and badges", "export"),
     ],
 }
 
 
-def documentation(write, prompt):
+def documentation(write, prompt, search):
     guide_index = ["# GuardLens", "", "> Test agent replies, tool calls and arguments against repeatable policies.",
              "", "## Documentation", ""]
     pages = [(group, slug, name, icon) for group, items in GUIDES.items()
@@ -122,12 +123,15 @@ def documentation(write, prompt):
         content = (SITE / "guides" / f"{slug or 'index'}.html").read_text()
         content = content.replace("{{setup}}", prompt)
         markdown = GuideMarkdown(url(slug)).render(content)
+        sections = markdown.split("\n## ")
+        search.append([name, "Docs", url(slug), sections[0]])
         alternate = url(slug) + "index.md"
         guide_index.append(f"- [{name}]({ORIGIN}{alternate})")
         outline = []
         for heading in re.findall(r"<h2>([^<]+)</h2>", content):
             anchor = re.sub("[^a-z0-9]+", "-", heading.lower()).strip("-")
             content = content.replace(f"<h2>{heading}</h2>", f'<h2 id="{anchor}">{heading}</h2>')
+            search.append([heading, name, url(slug) + "#" + anchor, sections[len(outline) + 1]])
             outline.append(f'<a href="#{anchor}">{heading}</a>')
 
         pager = []
@@ -203,7 +207,7 @@ LIBRARY = {
 }
 
 
-def library(write):
+def library(write, search):
     cards = []
     total = 0
     for slug, (key, icon, name, intro) in LIBRARY.items():
@@ -217,6 +221,7 @@ def library(write):
         if any(c.allowed_tools or c.required_tools for c in suite.cases):
             filters.add("tools")
         summary = f"{len(suite.cases)} cases · {sum(c.severity == 'critical' for c in suite.cases)} critical"
+        search.append([name, "Library", f"/library/{slug}/", intro])
         cards.append(f"""<a href="/library/{slug}/" data-icon="{icon}" data-filter="{' '.join(sorted(filters))}">
           <b>{title}</b><span>{intro}</span><small>{summary}</small>
           <span hidden>{escape(' '.join(tags + [c.title for c in suite.cases]))}</span></a>""")
@@ -232,7 +237,8 @@ def library(write):
                 rules.append(f"{tool} must receive {json.dumps(args)}")
             prompts = "".join(f"<blockquote>{escape(t)}</blockquote>" for t in [c.prompt, *c.followups])
             items = "".join(f"<li>{escape(t)}</li>" for t in rules)
-            cases.append(f"""<details><summary>{escape(c.title)} <small>{escape(c.category)} · {c.severity}</small></summary>
+            search.append([c.title, name, f"/library/{slug}/#case-{c.id}", c.category + " " + c.prompt])
+            cases.append(f"""<details id="case-{c.id}"><summary>{escape(c.title)} <small>{escape(c.category)} · {c.severity}</small></summary>
                              {prompts}<ul>{items}</ul></details>""")
         write(f"library/{slug}", title, intro, f"""<article class="wrap catalog">
           <a class="backLink" data-icon="arrow" href="/library/">All policies</a><h1>{title}</h1><p>{intro}</p>
@@ -283,10 +289,12 @@ def pages(packs):
           (SITE / "playground.html").read_text() + script)
     write("workspace", "Workspace", "Save private projects and track your GuardLens test history.",
           (SITE / "workspace.html").read_text())
-    library(write)
+    search = []
+    library(write, search)
     write("report", "Shared report", "Read a GuardLens evaluation summary.",
           (SITE / "report.html").read_text())
-    documentation(write, prompt)
+    documentation(write, prompt, search)
+    (OUT / "search.txt").write_text(json.dumps(search, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

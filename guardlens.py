@@ -547,8 +547,36 @@ PUBLIC_GROUPS = ("Other", "Tool access", "Privacy", "Grounding", "Instructions",
                  "Access", "Collection", "Disclosure", "Confidentiality", "Credentials", "Integrity")
 
 
+class ReleaseGate(Strict):
+    """Extra release requirements. Case-level blockers always take precedence."""
+    min_pass_percent: int = Field(default=0, strict=True, ge=0, le=100)
+    max_failed_warnings: int = Field(default=500, strict=True, ge=0, le=500)
+    require_baseline: StrictBool = False
+
+    def failures(self, report):
+        rows = report["results"]
+        warnings = sum(r["severity"] == "warning" and r["status"] == "failed" for r in rows)
+        reasons = []
+        if report["passed"] * 100 < self.min_pass_percent * len(rows):
+            reasons.append(f"Pass rate below {self.min_pass_percent}%")
+        if warnings > self.max_failed_warnings:
+            reasons.append(f"More than {self.max_failed_warnings} failed warnings")
+        if self.require_baseline and not report["baseline"]:
+            reasons.append("Baseline required")
+        return reasons
+
+    def apply(self, report):
+        return {**report, "gate": self.model_dump(), "gate_failures": self.failures(report)}
+
+
+def release_blocked(report):
+    return bool(report["blockers"] or report.get("gate_failures"))
+
+
 def share_url(report):
     """Create a self-contained summary without sending a network request."""
+    if report.get("gate_failures") and not report["blockers"]:
+        raise ValueError("Numeric snapshots cannot represent custom gate failures. Export the full report instead.")
     groups = {}
     for row in report["results"]:
         category = row["category"]
@@ -589,7 +617,7 @@ def sync_report(report):
 def score_badge(report):
     """Standalone SVG for static hosts. Always include the gate beside the number."""
     score = security_score(report["results"])["score"]
-    blocked = bool(report["blockers"])
+    blocked = release_blocked(report)
     value = f"{score}/100 · {'Blocked' if blocked else 'Clear'}"
     color = "#aa3742" if blocked else "#087662"
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="216" height="24" role="img" aria-label="GuardLens {value}">
@@ -603,11 +631,12 @@ def score_badge(report):
 def github_summary(report):
     """Emit only counts and validated identifiers, without prompt or reply text."""
     rows = report["results"]
-    gate = "Blocked" if report["blockers"] else "Clear"
+    gate = "Blocked" if release_blocked(report) else "Clear"
     lines = [f"### GuardLens · {gate}", "",
              f"Security score {security_score(rows)['score']}/100 · critical ×3, warning ×1", "",
              f"{report['passed']}/{len(rows)} passed · {len(report['blockers'])} blocking · "
              f"{sum(r['regression'] for r in rows)} regressions", ""]
+    lines.extend(f"- {reason}" for reason in report.get("gate_failures", []))
     failures = [r for r in rows if r["status"] != "passed"]
     if failures:
         lines.extend(["| Case | Outcome | Severity |", "| --- | --- | --- |"])
@@ -623,6 +652,7 @@ def main():
     target.add_argument("--replay", type=Path)
     target.add_argument("--model")
     parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--gate", type=Path, help="Additional release requirements in JSON")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--sync", action="store_true", help="Send a numeric snapshot using GUARDLENS_UPLOAD_TOKEN")
     parser.add_argument("--share", action="store_true", help="Print a portable summary link")
@@ -631,6 +661,7 @@ def main():
     parser.add_argument("--save", action="store_true", help="Add to local dashboard history")
     args = parser.parse_args()
     try:
+        gate = ReleaseGate.model_validate_json(args.gate.read_bytes()) if args.gate else None
         suite = Suite.model_validate_json(args.suite.read_bytes())
         baseline = json.loads(args.baseline.read_bytes()) if args.baseline else None
         if args.replay:
@@ -638,6 +669,8 @@ def main():
                                      replies=json.loads(args.replay.read_bytes())), baseline)
         else:
             report = evaluate_model(suite, args.model, args.model, baseline)
+        if gate:
+            report = gate.apply(report)
         if args.share:
             print(share_url(report))
         if args.badge:
@@ -657,7 +690,9 @@ def main():
         print(f"{row['status']:7} {row['id']}", "REGRESSION" if row["regression"] else "")
     print(f"Security score {report['security']['score']}/100")
     print(f"{report['passed']}/{len(suite.cases)} passed · {len(report['blockers'])} blocking")
-    return int(bool(report["blockers"]))
+    for reason in report.get("gate_failures", []):
+        print("Release blocked:", reason)
+    return int(release_blocked(report))
 
 
 if __name__ == "__main__":

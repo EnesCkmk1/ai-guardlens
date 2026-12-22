@@ -45,7 +45,7 @@ def history():
                 for i,n,l,d,p,t,b,s,m in db.execute("""
                 SELECT id, json_extract(body,'$.name'), json_extract(body,'$.label'),
                 json_extract(body,'$.created'), json_extract(body,'$.passed'),
-                json_array_length(body,'$.results'), json_array_length(body,'$.blockers'),
+                json_array_length(body,'$.results'), json_array_length(body,'$.blockers') + coalesce(json_array_length(body,'$.gate_failures'),0),
                 json_extract(body,'$.signature'), json_extract(body,'$.model')
                 FROM runs ORDER BY id DESC""")]
 

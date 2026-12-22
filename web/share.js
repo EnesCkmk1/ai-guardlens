@@ -21,6 +21,8 @@
   ];
   const get = (id) => document.getElementById(id);
   function encode(report) {
+    if (report.gate_failures?.length && !report.blockers.length)
+      throw Error("Custom gate failures require the full JSON report.");
     const rows = new Map();
     for (const r of report.results) {
       const key = Math.max(0, groups.indexOf(r.category));
@@ -125,7 +127,13 @@
   window.guardlensSnapshot = { encode, decode, score, bindDemo, showReport };
   function bindDemo(currentReport) {
     get("shareRun").onclick = () => {
-      const hash = encode(currentReport());
+      const current = currentReport();
+      if (current.gate_failures?.length && !current.blockers.length) {
+        get("notice").textContent =
+          "This gate needs the full report. Use Export → Download JSON.";
+        return;
+      }
+      const hash = encode(current);
       const url = "https://guardlens.ecak.dk/report/#" + hash;
       get("shareAddress").value = get("viewShared").href = url;
       get("saveWorkspace").href =

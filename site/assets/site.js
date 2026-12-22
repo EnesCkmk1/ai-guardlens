@@ -374,6 +374,7 @@ function enter(page) {
   }
   if (location.hash === "#promptDetails" && $("promptDetails"))
     $("promptDetails").open = true;
+  revealCase();
   const toggle = $("guideToggle");
   if (toggle) {
     toggle.hidden = false;
@@ -481,7 +482,14 @@ window.addEventListener("popstate", () => {
   if (route !== path || ["/playground/", "/report/", "/demo/"].includes(route))
     show(route, pages.get(route));
 });
+function revealCase() {
+  if (path.startsWith("/library/") && location.hash.startsWith("#case-")) {
+    const item = $(location.hash.slice(1));
+    if (item) item.open = true;
+  }
+}
 window.addEventListener("hashchange", () => {
+  revealCase();
   if ($("snapshot")) window.guardlensSnapshot.showReport();
   if (location.hash === "#promptDetails" && $("promptDetails"))
     $("promptDetails").open = true;

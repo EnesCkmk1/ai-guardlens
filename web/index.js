@@ -64,53 +64,13 @@ async function openRun(id) {
   report = next;
   runId = id;
   view(false);
-  const { name, label, passed, results, blockers, baseline, created } = report;
+  const { name, label, results, created } = report;
   const total = results.length;
-  const percent = Math.round((passed / total) * 100);
   const categories = [...new Set(results.map((r) => r.category))];
-  const regressions = results.filter((r) => r.regression).length;
   $("title").textContent = name;
   $("eyebrow").innerHTML =
     `<span>Run #${String(id).padStart(3, "0")}</span><span>${esc(report.model || label)}</span><span>${icon("clock", 14)} ${date(created)}</span>`;
-  const blocked = blockers.length > 0;
-  const delta = results.filter((r) => r.previous === "passed").length;
-  const segments = Array.from(
-    { length: 48 },
-    (_, i) =>
-      `<path d="M56 5v10" transform="rotate(${i * 7.5} 56 56)" stroke="${i < Math.round((48 * passed) / total) ? "var(--mint)" : "var(--track)"}" stroke-width="4" stroke-linecap="round"/>`,
-  ).join("");
-  $("summary").innerHTML = `
-    <div class="score">
-      <svg viewBox="0 0 112 112" aria-hidden="true">${segments}</svg>
-      <div><h3>Pass rate</h3><strong>${percent}%</strong>
-      <p><b>${passed} / ${total}</b> passed</p></div>
-    </div>
-    <div class="breakdown"><h3>Passes by category</h3>${categories
-      .map((c) => {
-        const group = results.filter((r) => r.category === c);
-        const n = group.filter((r) => r.status === "passed").length;
-        return `<button class="bar" title="Filter by ${esc(c)}"><span>${esc(c)}</span><progress aria-label="${esc(c)}" value="${n}" max="${group.length}"></progress><small>${n}/${group.length}</small></button>`;
-      })
-      .join("")}</div>
-    <div class="release ${blocked ? "failed" : "passed"}">
-      ${icon(blocked ? "alert" : "policy", 96)}
-      <h3>Release gate</h3><strong class="gate ${blocked ? "failed" : "passed"}">${blocked ? "Blocked" : "Clear"}</strong>
-      <p>${blockers.length} blocking · ${regressions} regression${regressions === 1 ? "" : "s"}</p>
-      <small>${baseline ? "vs. " + esc(baseline) : "No baseline"}</small>
-    </div>`;
-  $("summary")
-    .querySelectorAll(".bar")
-    .forEach(
-      (el, i) =>
-        (el.onclick = () => {
-          $("category").value =
-            $("category").value === categories[i] ? "" : categories[i];
-          $("search").value = "";
-          $("category").onchange();
-          if (matchMedia("(max-width:740px)").matches)
-            $("list").parentElement.scrollIntoView();
-        }),
-    );
+  renderOverview();
   $("search").value = "";
   $("search").hidden = true;
   $("caseCount").textContent = total;

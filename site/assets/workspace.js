@@ -230,6 +230,11 @@ window.startWorkspace = async (root) => {
         )
       )
         throw Error();
+      if (run.gate_failures?.length && !run.blockers?.length) {
+        cancel();
+        status("This run was blocked by a custom gate. Numeric snapshots cannot retain that result.");
+        return;
+      }
       preview(encode(run), "Import");
     } catch {
       cancel();
