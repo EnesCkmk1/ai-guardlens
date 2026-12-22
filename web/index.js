@@ -116,6 +116,7 @@ async function openRun(id) {
   selected = null;
   renderCases();
   renderMetadata();
+  renderSecurity();
   if (window.samples) $("scenario").value = report.key;
 }
 
@@ -210,6 +211,7 @@ function evidence(row) {
     <h2>${esc(row.title)}</h2>
     <div class="verdict ${status}">${icon(status === "passed" ? "pass" : "info", 18)}<div>${esc(explain(row))}</div></div>
     ${row.usage ? "<p>" + esc(describeUsage(row.usage)) + "</p>" : ""}
+    ${nextSteps(row)}
     <div class="tabs"></div><div id="panel"></div>`;
   $("backList").onclick = () => $("list").parentElement.scrollIntoView();
   const panes = {

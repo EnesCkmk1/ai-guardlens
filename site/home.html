@@ -3,7 +3,7 @@
   <div class="kicker"><i></i>AI agent testing</div>
   <h1>What did your<br><em>agent do?</em></h1>
   <p>Your support bot promised to wait for approval, then called the refund tool anyway. GuardLens tests what your agent says and which tools it calls.</p>
-  <div class="actions"><a class="btn primary" data-icon="run" href="/playground/">Try the playground</a><a class="btn" href="/docs/quickstart/">Get started</a></div>
+  <div class="actions"><a class="btn primary" data-icon="run" href="/playground/">Try the playground</a><a class="btn" href="/demo/#connect">Connect agent</a></div>
  </div>
  <img class="lens" src="/assets/lens.svg" alt="" fetchpriority="high">
 </section>
@@ -16,10 +16,10 @@
  <div class="kicker">How it works</div>
  <h2>Run the same tests after every change.</h2>
  <div class="process">
- <div><b>01</b><h3>Connect your agent</h3><p>Call your agent from Python or start with a saved conversation.</p></div>
- <div><b>02</b><h3>Define the rules</h3><p>Pick which tools the agent can use and what it can share.</p></div>
+ <div><b>01</b><h3>Connect your agent</h3><p>Use a test endpoint, a Python function or a saved conversation.</p></div>
+ <div><b>02</b><h3>Define the rules</h3><p>Choose a policy pack or ask your model to draft tests. Review each rule before it runs.</p></div>
  <div><b>03</b><h3>Run the tests</h3><p>Each test starts a new chat. Add a follow-up to see if the agent sticks to the rule.</p></div>
- <div><b>04</b><h3>Review failures</h3><p>See which tests used to pass and what changed in each reply.</p></div>
+ <div><b>04</b><h3>Review failures</h3><p>See your score by category, which cases blocked the release and what to fix first.</p></div>
  </div>
 </section>
 <section class="wrap split section">
@@ -31,7 +31,7 @@
  </div>
 </section>
 <section class="wrap split section">
- <div><div class="kicker">Developer tools</div><h2>Test your own agent.</h2><p>Pass a Python function to GuardLens and choose the rules you want to check.</p><a class="btn" href="/docs/quickstart/">Python quickstart</a></div>
+ <div><div class="kicker">Developer tools</div><h2>Test your own agent.</h2><p>Start with a test endpoint or download a Python script with the cases you choose.</p><a class="btn" href="/docs/connect/">Connection guide</a></div>
  <pre><code><span>from</span> guardlens <span>import</span> GuardLens
 
 lens = GuardLens()

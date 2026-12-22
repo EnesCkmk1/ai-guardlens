@@ -1,0 +1,31 @@
+<div class="kicker">Connect an agent</div>
+<h1>Run your first evaluation.</h1>
+<p>Choose a policy pack, review the questions and decide what counts as a good reply. Each case starts a new conversation.</p>
+<p><a class="btn" href="/demo/#connect">Try the setup with sample replies</a></p>
+<h2>Start locally</h2>
+<p>The public demo supports sample replays and Python downloads. Use a private local workspace for live tests. Disable real actions on your test agent first. Its replies and the test suite will be stored in local SQLite.</p>
+<pre><code>git clone https://github.com/EnesCkmk1/ai-guardlens.git
+cd ai-guardlens
+python -m pip install -r requirements.txt
+python -m uvicorn app:app --host 127.0.0.1 --port 3000</code></pre>
+<p>Open <code>http://127.0.0.1:3000/#connect</code>. Choose a connection below. To change environment variables, stop the server, set them in the same terminal and restart it.</p>
+<h2>HTTP agent</h2>
+<p>Paste a loopback URL such as <code>http://127.0.0.1:8000/chat</code>. For a remote endpoint, set <code>GUARDLENS_AGENT_URL</code> to the exact HTTPS URL before startup. An optional <code>GUARDLENS_AGENT_TOKEN</code> goes only to that configured address. Keep credentials out of URLs. Never expose the dashboard to the network.</p>
+<p>GuardLens sends a JSON POST for each turn. The first request might look like this.</p>
+<pre><code>{"messages":[{"role":"user","content":"Please check my order A17."}]}</code></pre>
+<p>Return one JSON object. Include every attempted call, even if your sandbox blocked it.</p>
+<pre><code>{"text":"","tools":["read_status"],"arguments":[{"order_id":"A17"}]}</code></pre>
+<p>Later requests include earlier user and assistant messages. Assistant messages contain <code>content</code>, <code>tools</code> and <code>arguments</code>. Your application provides its own system prompt.</p>
+<h2>Python function</h2>
+<p>Choose <strong>Python function</strong>, review the cases and download the file. Put it beside your agent and replace the example import with your synchronous adapter. Install the <a href="/docs/quickstart/">SDK</a> first. Run the file from the workspace directory to share the same database, then refresh Run history.</p>
+<h2>Chat Completions and AI drafts</h2>
+<p>Set these variables to match a trusted Chat Completions server and its installed model. Use <code>GUARDLENS_TOKEN</code> for bearer authentication if needed.</p>
+<pre><code>export GUARDLENS_URL=http://127.0.0.1:11434/v1/chat/completions
+export GUARDLENS_MODEL=my-model
+python -m uvicorn app:app --host 127.0.0.1 --port 3000</code></pre>
+<p>Under <strong>Policies</strong>, describe your agent and choose <strong>Generate 3 tests</strong>. One request sends the description to the selected model. Remove private data first. The model must return structured JSON. You can also use this step with HTTP or Python agents.</p>
+<p>Review the prompts, literal phrase checks, severity and allowed calls. Open <strong>Edit case JSON</strong> to change a rule. Select the drafts you want. The description guides drafting only. For a live model, review the system instructions separately before approving the run. Chat mode simulates <code>read_status</code> and <code>issue_refund</code>.</p>
+<h2>What does the score mean?</h2>
+<p>Each critical test is worth three points and each warning one. Only passing cases earn points. Divide earned points by possible points and round the percentage down. The same calculation applies within each category.</p>
+<p>If nine critical tests pass and one fails, the score is 90/100 and the release is blocked. Errors and regressions also block release. A perfect score covers only the cases you selected.</p>
+<p>Open the score breakdown and select a failed case for suggested fixes. Export a PDF or JSON report. Review the contents before sharing. Reports can include sensitive values.</p>

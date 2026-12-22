@@ -1,4 +1,5 @@
 """Loopback dashboard. Live evaluation requires server-side configuration."""
+import httpx
 import json
 import os
 from contextlib import closing
@@ -11,6 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
+from guardlens import GuardLens, http_agent, security_score, suggest_cases
 from guardlens import PACKS, ROOT, Replay, Strict, Suite, database, endpoint, evaluate_model, example, recorded, save
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -54,7 +56,10 @@ def fetch(run_id: int):
         row = db.execute("SELECT body FROM runs WHERE id=?", (run_id,)).fetchone()
         if not row:
             raise HTTPException(404, "Run not found")
-        return json.loads(row[0])
+        report = json.loads(row[0])
+        if "security" not in report:
+            report["security"] = security_score(report["results"])
+        return report
 
 
 @app.post("/api/validate")
@@ -121,6 +126,58 @@ def run_model(data: LiveRun, baseline: int | None = None):
         raise HTTPException(422, str(exc)) from exc
     finally:
         current = None
+        live_lock.release()
+
+
+class DraftRequest(Strict):
+    description: str = Field(min_length=8, max_length=6000)
+    model: str
+
+
+@app.post("/api/suggest")
+def suggestions(data: DraftRequest):
+    if data.model not in configuration().get("models", []):
+        raise HTTPException(409, "Choose a configured generation model.")
+    if not live_lock.acquire(blocking=False):
+        raise HTTPException(409, "A live request is already in progress.")
+    try:
+        return suggest_cases(data.description, data.model)
+    except (httpx.HTTPError, ValueError, LookupError, TypeError, AttributeError):
+        raise HTTPException(502, "No usable drafts returned. Check model access and JSON support, then retry.") from None
+    finally:
+        live_lock.release()
+
+
+class AgentRun(Strict):
+    url: str = Field(max_length=1024)
+    suite: Suite
+
+
+@app.post("/api/agent")
+def run_agent(data: AgentRun):
+    # Only the operator's configured destination ever receives the agent credential.
+    configured = os.getenv("GUARDLENS_AGENT_URL", "")
+    try:
+        url = httpx.URL(data.url)
+    except httpx.InvalidURL:
+        raise HTTPException(422, "Invalid agent endpoint.") from None
+    loopback = url.host in {"localhost", "127.0.0.1", "::1"} and url.scheme in {"http", "https"}
+    if (url.userinfo or url.query or url.fragment or not url.host or
+            not (loopback or (url.scheme == "https" and configured == data.url))):
+        raise HTTPException(422, "Use a loopback URL or set GUARDLENS_AGENT_URL to this exact HTTPS URL on the server. No credentials or query strings.")
+    token = os.getenv("GUARDLENS_AGENT_TOKEN") if data.url == configured else None
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    if not live_lock.acquire(blocking=False):
+        raise HTTPException(409, "A live request is already in progress.")
+    try:
+        with httpx.Client(timeout=30, trust_env=False, headers=headers) as client:
+            lens = GuardLens(http_agent(client, data.url))
+            result = lens.run(data.suite, label="HTTP agent")[data.suite.name]
+        with closing(database()) as db:
+            return {"id": save(db, result)}
+    except ValueError:
+        raise HTTPException(422, "Use deterministic rules for HTTP agents.") from None
+    finally:
         live_lock.release()
 
 

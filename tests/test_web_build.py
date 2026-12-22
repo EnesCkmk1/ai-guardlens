@@ -32,12 +32,12 @@ class DemoTests(unittest.TestCase):
             assets = Assets()
             assets.feed((output / "demo/index.html").read_text())
             self.assertEqual(len(set(assets.ids)), len(assets.ids))
-            for element in ("scenario", "resetDemo", "search", "downloads", "comparison"):
+            for element in ("scenario", "resetDemo", "search", "downloads", "comparison", "security", "connectDialog"):
                 self.assertIn(element, assets.ids)
             for element in ("new", "modal", "editor", "mode"):
                 self.assertNotIn(element, assets.ids)
             self.assertNotIn("/builder.js", assets.files)
-            for page in ("", "playground", "demo", "docs", "docs/llm", "docs/quickstart", "docs/examples",
+            for page in ("", "playground", "demo", "docs", "docs/llm", "docs/connect", "docs/quickstart", "docs/examples",
                          "docs/policies", "docs/integrations"):
                 assets = Assets()
                 html = (output / page / "index.html").read_text()
@@ -55,7 +55,7 @@ class DemoTests(unittest.TestCase):
                 self.assertEqual(len(set(assets.ids)), len(assets.ids))
                 for url in assets.files:
                     if url.startswith("/"):
-                        dest = output / url.split("?")[0].lstrip("/")
+                        dest = output / url.split("#")[0].split("?")[0].lstrip("/")
                         self.assertTrue((dest / "index.html" if dest.is_dir() else dest).is_file(), url)
 
     def test_examples_are_real_verdict_pairs(self):

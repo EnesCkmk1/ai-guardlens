@@ -47,7 +47,7 @@ def scenarios():
 
 def build():
     OUT.mkdir(exist_ok=True)
-    for name in ("icons.js", "index.js", "compare.js", "trends.js", "reports.js", "style.css", "mark.svg", "demo.js"):
+    for name in ("icons.js", "connect.js", "index.js", "compare.js", "trends.js", "reports.js", "style.css", "mark.svg", "demo.js"):
         copyfile(WEB / name, OUT / name)
     html = (WEB / "index.html").read_text()
     html = html[:html.index('<dialog id="modal">')] + "</body></html>"
@@ -72,7 +72,7 @@ def build():
 
 
 SITE = ROOT / "site"
-GUIDES = {"": "Documentation", "llm": "LLM setup", "quickstart": "Quickstart", "policies": "Policies",
+GUIDES = {"": "Documentation", "llm": "LLM setup", "connect": "Connect an agent", "quickstart": "Quickstart", "policies": "Policies",
           "integrations": "Integrations", "examples": "Examples"}
 
 

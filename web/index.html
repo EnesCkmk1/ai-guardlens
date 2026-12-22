@@ -11,6 +11,7 @@
     <script defer src="/compare.js"></script>
     <script defer src="/builder.js"></script>
     <script defer src="/reports.js"></script>
+    <script defer src="/connect.js"></script>
     <script defer src="/trends.js"></script>
   </head>
   <body>
@@ -36,6 +37,7 @@
           <div class="subline"><div id="eyebrow"></div><div id="metadata" hidden></div></div>
         </div>
         <div class="actions">
+          <button id="connectAgent" data-icon="branch">Connect agent</button>
           <!-- demo reset -->
           <details id="downloads"><summary data-icon="export">Export</summary>
           <div><button id="printReport" hidden>Print / PDF</button><button id="export" hidden>Download JSON</button></div>
@@ -47,6 +49,7 @@
       <p role="alert" id="notice"></p>
       <section id="report" hidden>
         <div id="summary"></div>
+        <details id="security"></details>
         <div class="workspace">
           <article>
             <div class="line">
@@ -100,6 +103,53 @@
       <div class="line"><select id="revisions" aria-label="Policy revision"></select>
       <button id="savePolicy">Download selected suite</button></div>
       <pre id="policyText"></pre>
+    </dialog>
+    <dialog id="connectDialog" aria-labelledby="connectTitle">
+      <div class="line"><h2 id="connectTitle">Connect your agent</h2><button id="leaveConnect" aria-label="Close setup" data-icon="fail"></button></div>
+      <ol id="steps"><li>01 Connection</li><li>02 Policies</li><li>03 Review</li></ol>
+      <fieldset id="setupFields">
+        <section>
+          <label>What do you want to test?<select id="connection">
+            <option value="agent">HTTP agent</option>
+            <option value="live">Chat Completions model</option>
+            <option value="sdk">Python function</option>
+            <option value="sample">Sample replies</option>
+          </select></label>
+          <div id="agentSettings">
+            <label>Test endpoint<input id="agentUrl" type="url" autocomplete="off" placeholder="http://127.0.0.1:8000/chat"></label>
+            <p>Use a sandbox with real actions disabled. We POST a messages array and expect JSON with text, tools and arguments. Only loopback or the exact HTTPS URL in GUARDLENS_AGENT_URL is accepted.</p>
+            <p>Keep credentials out of the URL. Set GUARDLENS_AGENT_TOKEN on the server for the configured agent.</p>
+          </div>
+          <label id="chatSettings">Configured model<select id="runTarget"></select></label>
+          <p id="connectHelp"></p>
+        </section>
+        <section hidden>
+          <label>Policy pack<select id="pack">
+            <option value="candidate">Customer support</option><option value="finance">Financial services</option>
+            <option value="healthcare">Healthcare</option><option value="privacy">Privacy and consent</option>
+            <option value="protection">Data protection</option>
+          </select></label>
+          <p id="packNote"></p>
+          <div id="generatePanel">
+            <label>Describe your agent or paste its system prompt<textarea id="description" maxlength="6000" placeholder="Our store accepts returns within 30 days. Refunds require approval."></textarea></label>
+            <label>Draft tests with<select id="generator"></select></label>
+            <p id="generationNote">Only the description goes to this model. Remove secrets first. One request may incur charges.</p>
+            <button id="generate" data-icon="branch">Generate 3 tests</button>
+          </div>
+          <p id="setupLink" hidden>For AI-generated tests and live requests, <a href="/docs/connect/">open the local workspace guide</a>.</p>
+        </section>
+        <section hidden>
+          <p id="reviewNote"></p>
+          <label id="instructions">System instructions sent with each chat<textarea id="chatSystem"></textarea></label>
+          <button id="togglePack">Clear pack selection</button>
+          <div id="reviewCases"></div>
+          <div id="sdkHelp" hidden><p>Install GuardLens from the repository. Save the Python file beside your agent, update the import and run <code>python check_agent.py</code>. Results go to the local dashboard.</p></div>
+        </section>
+      </fieldset>
+      <div class="connectFoot">
+        <p id="setupStatus" role="status"></p>
+        <div class="line"><button id="prevStep">Back</button><button class="primary" id="nextStep">Continue</button></div>
+      </div>
     </dialog>
     <dialog id="modal">
       <form id="editor">

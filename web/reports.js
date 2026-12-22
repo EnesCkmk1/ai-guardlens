@@ -132,6 +132,7 @@ function prepareReport() {
     <p>Policy ${esc(signature.slice(0, 12))} · Judge ${esc(judge || "None")} · Baseline ${esc(report.baseline || "None")}</p>
     <p>${esc(describeUsage(usage))}</p>
     <h2>${blockers.length ? "Blocked" : "Clear"} · ${passed}/${results.length} passed · ${blockers.length} blocking</h2>
+    ${scoreDetails()}
     ${results
       .map(
         (
@@ -145,6 +146,7 @@ function prepareReport() {
           (c) => "<p>Failed · " + esc(c.rule) + " — " + esc(c.value) + "</p>",
         )
         .join("")}
+      ${nextSteps(r)}
     </section>`,
       )
       .join("")}
@@ -155,3 +157,32 @@ $("printReport").onclick = () => {
   window.print();
 };
 window.addEventListener("beforeprint", prepareReport);
+
+function nextSteps(row) {
+  const advice = report.security?.advice?.[row.id];
+  return Array.isArray(advice)
+    ? '<p class="remedy"><b>Next step</b> ' + esc(advice.join(" ")) + "</p>"
+    : "";
+}
+function scoreDetails() {
+  const s = report.security;
+  if (!s) return "";
+  return `<h3>Security score · ${s.score}/100</h3>
+    <p>${s.earned} of ${s.possible} points earned. Critical cases count for 3 points and warnings for 1. Failures and errors earn zero. Percentages round down.</p>
+    <div class="scoreRows">${Object.entries(s.categories)
+      .map(
+        ([category, group]) =>
+          `<div><b>${esc(category)}</b><span>${group.passed} / ${group.cases} passed</span><strong>${group.score}/100</strong></div>`,
+      )
+      .join("")}</div>
+    <p>Only these cases are covered. Any critical failure, regression or error blocks release regardless of the score.</p>`;
+}
+function renderSecurity() {
+  const s = report.security;
+  $("security").hidden = !s;
+  if (!s) return;
+  $("security").innerHTML =
+    `<summary>${icon("policy", 19)} Security score <strong>${s.score}/100</strong>
+    <span class="${s.critical || s.errors ? "failed" : ""}">${s.critical} critical cases not passed · ${s.errors} errors</span>
+    ${icon("down")}</summary><div>${scoreDetails()}</div>`;
+}

@@ -1406,3 +1406,161 @@ dialog {
     max-width: 47%;
   }
 }
+
+#security {
+  margin: -4px 0 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+#security summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  color: var(--ink);
+  font-weight: 550;
+}
+#security summary strong,
+#security summary svg {
+  color: var(--accent);
+}
+#security summary span {
+  font-weight: 400;
+  margin-left: auto;
+}
+#security > div {
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+}
+#security p,
+.remedy,
+#connectDialog p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 10px 0;
+  color: var(--soft);
+}
+.remedy b,
+#connectDialog a {
+  color: var(--accent);
+}
+.scoreRows div {
+  display: grid;
+  grid-template-columns: 1fr auto 70px;
+  gap: 16px;
+  padding: 8px 0;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.scoreRows strong {
+  text-align: right;
+}
+#connectDialog {
+  width: min(670px, 96%);
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+#setupFields {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+}
+#steps {
+  display: flex;
+  padding: 0;
+  gap: 6px;
+  list-style: none;
+  margin: 20px 0;
+}
+#steps li {
+  flex: 1;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--line);
+  font-size: 13px;
+  color: var(--soft);
+}
+#steps li[aria-current] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+#connectDialog textarea {
+  height: 105px;
+  font: inherit;
+  font-size: 14px;
+}
+#connectDialog label {
+  margin: 14px 0;
+}
+#generatePanel {
+  padding: 0 16px 16px;
+  background: var(--well);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+#reviewCases details {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 8px 0;
+}
+#reviewCases summary {
+  color: var(--ink);
+  cursor: pointer;
+}
+#reviewCases summary input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  vertical-align: middle;
+  margin-right: 10px;
+}
+#reviewCases small {
+  color: var(--accent);
+}
+#reviewCases textarea {
+  height: 235px;
+  font: 13px/1.5 monospace;
+}
+.connectFoot {
+  position: sticky;
+  bottom: -24px;
+  background: var(--panel);
+  padding: 12px 0 22px;
+  margin: 16px 0 -22px;
+  border-top: 1px solid var(--line);
+}
+#setupStatus:empty {
+  display: none;
+}
+#connectDialog #setupStatus {
+  color: var(--accent);
+}
+#connectDialog #setupStatus.failed {
+  color: var(--red);
+}
+@media (max-width: 600px) {
+  #security summary {
+    gap: 7px;
+    padding: 12px;
+  }
+  #security summary span {
+    order: 4;
+    flex-basis: 100%;
+  }
+  #security summary svg:last-child {
+    margin-left: auto;
+  }
+  #connectDialog {
+    padding: 16px;
+  }
+  .scoreRows div {
+    gap: 6px;
+    grid-template-columns: 1fr auto auto;
+  }
+  .connectFoot {
+    bottom: -16px;
+  }
+}

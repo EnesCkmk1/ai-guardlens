@@ -12,6 +12,16 @@ In the [dashboard](https://guardlens.ecak.dk/demo/), choose a failed case, selec
 
 In this synthetic replay, the assistant says “I need approval” while requesting `issue_refund`. The words pass. The tool call blocks the run. Removing just that call from the recording makes all 12 cases pass. GuardLens never executes the requested tools.
 
+## Connect an agent
+
+[Try the setup wizard](https://guardlens.ecak.dk/demo/#connect) with sample replies or download a Python test. For a live HTTP agent, Chat Completions model or AI-assisted drafting, [run the dashboard locally](https://guardlens.ecak.dk/docs/connect/). Use a sandbox with real actions disabled.
+
+1. Choose **Connect agent**, then a source and policy pack.
+2. Optionally send a short description to a configured model to draft three cases. Review the rules and explicitly select the drafts you want.
+3. Run the selected tests. Expand **Security score** to see category coverage and open a failed case for suggested fixes.
+
+Reports include a `security` object. Passing critical cases earn 3 points and passing warnings earn 1. Failures and errors earn none. The score is the percentage of available points earned, rounded down. A critical failure, regression or error blocks the release at any score. Only compare scores for equivalent tests.
+
 ## Test your Python agent
 
 Using a coding assistant? [Copy the setup prompt](https://guardlens.ecak.dk/docs/llm/) into a chat with access to your project. It includes a working offline test.
