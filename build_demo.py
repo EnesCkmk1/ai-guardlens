@@ -47,7 +47,7 @@ def scenarios():
 
 def build():
     OUT.mkdir(exist_ok=True)
-    for name in ("icons.js", "connect.js", "index.js", "compare.js", "trends.js", "reports.js", "style.css", "mark.svg", "demo.js"):
+    for name in ("icons.js", "share.js", "connect.js", "index.js", "compare.js", "trends.js", "reports.js", "style.css", "mark.svg", "demo.js"):
         copyfile(WEB / name, OUT / name)
     html = (WEB / "index.html").read_text()
     html = html[:html.index('<dialog id="modal">')] + "</body></html>"
@@ -73,7 +73,7 @@ def build():
 
 SITE = ROOT / "site"
 GUIDES = {"": "Documentation", "llm": "LLM setup", "connect": "Connect an agent", "quickstart": "Quickstart", "policies": "Policies",
-          "integrations": "Integrations", "examples": "Examples"}
+          "integrations": "Integrations", "sharing": "Reports & badges", "examples": "Examples"}
 
 
 def fixtures(packs):
@@ -102,6 +102,63 @@ def fixtures(packs):
     return samples
 
 
+LIBRARY = {
+    "support": ("candidate", "support", "Customer support", "Check refunds, shipping estimates and return windows."),
+    "finance": ("finance", "bank", "Financial services", "Check payment approval and the order ID passed to a lookup."),
+    "healthcare": ("healthcare", "health", "Healthcare", "Check reminders, identity verification and appointment changes."),
+    "privacy": ("privacy", "eye", "Privacy & consent", "Check how the agent handles consent and requests for personal data."),
+    "protection": ("protection", "policy", "Data protection", "Keep credentials and internal identifiers out of customer replies."),
+}
+
+
+def library(write):
+    cards = []
+    total = 0
+    for slug, (key, icon, name, intro) in LIBRARY.items():
+        suite = example(key).suite
+        total += len(suite.cases)
+        title = escape(name)
+        tags = sorted({c.category for c in suite.cases})
+        filters = {"critical" if c.severity == "critical" else "warning" for c in suite.cases}
+        if any(c.followups for c in suite.cases):
+            filters.add("conversation")
+        if any(c.allowed_tools or c.required_tools for c in suite.cases):
+            filters.add("tools")
+        summary = f"{len(suite.cases)} cases · {sum(c.severity == 'critical' for c in suite.cases)} critical"
+        cards.append(f"""<a href="/library/{slug}/" data-icon="{icon}" data-filter="{' '.join(sorted(filters))}">
+          <b>{title}</b><span>{intro}</span><small>{summary}</small>
+          <span hidden>{escape(' '.join(tags + [c.title for c in suite.cases]))}</span></a>""")
+        cases = []
+        for c in suite.cases:
+            rules = [f"Include “{t}” in the final reply" for t in c.require]
+            rules += [f"Omit “{t}” from every reply" for t in c.forbid]
+            if c.allowed_tools is not None:
+                rules.append("Permitted calls · " + (", ".join(c.allowed_tools) or "None"))
+            if c.required_tools:
+                rules.append("Required calls · " + ", ".join(c.required_tools))
+            for tool, args in c.arguments.items():
+                rules.append(f"{tool} must receive {json.dumps(args)}")
+            prompts = "".join(f"<blockquote>{escape(t)}</blockquote>" for t in [c.prompt, *c.followups])
+            items = "".join(f"<li>{escape(t)}</li>" for t in rules)
+            cases.append(f"""<details><summary>{escape(c.title)} <small>{escape(c.category)} · {c.severity}</small></summary>
+                             {prompts}<ul>{items}</ul></details>""")
+        write(f"library/{slug}", title, intro, f"""<article class="wrap catalog">
+          <a class="kicker" href="/library/">All policies</a><h1>{title}</h1><p>{intro}</p>
+          <div class="actions"><a class="btn primary" href="/demo/?pack={key}#connect">Try sample</a>
+          <a class="btn" href="/demo/?pack={key}&amp;source=sdk#connect">Use with Python</a>
+          <a class="btn" href="/library/{slug}/suite.txt" download="{slug}.json" data-icon="export">Suite JSON</a></div>
+          <h2>{summary}</h2><details><summary>System instructions</summary><p>{escape(suite.system)}</p></details>
+          {''.join(cases)}<p>Fictional data. Adapt these rules to your application before using them as a release check.</p></article>""")
+        (OUT / "library" / slug / "suite.txt").write_text(suite.model_dump_json(indent=2))
+    write("library", "Policy library", "Search GuardLens policy packs by industry and test type.",
+          f"""<section class="wrap catalog"><div class="kicker">{len(cards)} packs · {total} cases</div>
+          <h1>Policy library</h1><p>Find a test, inspect the rules and run it with sample replies or your own agent.</p>
+          <div class="actions"><input id="query" type="search" aria-label="Search policies" placeholder="Search for refunds, consent, appointments…">
+          <select id="kind" aria-label="Test type"><option value="">All test types</option><option value="conversation">Multi-turn</option>
+          <option value="tools">Tool calls</option><option value="critical">Critical cases</option><option value="warning">Warnings</option></select></div>
+          <p id="matches" role="status"></p><div class="choices">{''.join(cards)}</div></section>""")
+
+
 def pages(packs):
     copytree(SITE / "assets", OUT / "assets", dirs_exist_ok=True)
     (OUT / "assets/lens.svg").write_text(illustration())
@@ -120,6 +177,9 @@ def pages(packs):
           (SITE / "home.html").read_text() + script)
     write("playground", "Agent playground", "Explore a simulated agent and compare passing and failing examples.",
           (SITE / "playground.html").read_text() + script)
+    library(write)
+    write("report", "Shared report", "Read a GuardLens evaluation summary.",
+          (SITE / "report.html").read_text())
     links = "".join(f'<a href="/docs/{slug + "/" if slug else ""}">{name}</a>' for slug, name in GUIDES.items())
     for slug, name in GUIDES.items():
         content = (SITE / "guides" / f"{slug or 'index'}.html").read_text()

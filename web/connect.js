@@ -43,7 +43,10 @@
   if (demo) {
     for (const option of [...source.options])
       if (["live", "agent"].includes(option.value)) option.remove();
-    source.value = "sample";
+    const params = new URLSearchParams(location.search);
+    const packKey = params.get("pack");
+    if (Object.hasOwn(window.samples, packKey)) $("pack").value = packKey;
+    source.value = params.get("source") === "sdk" ? "sdk" : "sample";
   }
   function show(i) {
     step = i;

@@ -11,6 +11,7 @@
     <script defer src="/compare.js"></script>
     <script defer src="/builder.js"></script>
     <script defer src="/reports.js"></script>
+    <script defer src="/share.js"></script>
     <script defer src="/connect.js"></script>
     <script defer src="/trends.js"></script>
   </head>
@@ -40,7 +41,7 @@
           <button id="connectAgent" data-icon="branch">Connect agent</button>
           <!-- demo reset -->
           <details id="downloads"><summary data-icon="export">Export</summary>
-          <div><button id="printReport" hidden>Print / PDF</button><button id="export" hidden>Download JSON</button></div>
+          <div><button id="shareRun">Share report</button><button id="printReport" hidden>Print / PDF</button><button id="export" hidden>Download JSON</button></div>
           </details>
           <button id="new" data-icon="run" class="primary">New run</button>
         </div>
@@ -103,6 +104,13 @@
       <div class="line"><select id="revisions" aria-label="Policy revision"></select>
       <button id="savePolicy">Download selected suite</button></div>
       <pre id="policyText"></pre>
+    </dialog>
+    <dialog id="shareDialog" aria-labelledby="shareTitle">
+      <div class="line"><h2 id="shareTitle">Share a snapshot</h2><button id="closeShare" data-icon="fail" aria-label="Close sharing"></button></div>
+      <p>Anyone with this link can see the time, category totals and test outcomes. It excludes prompts, replies, names and case IDs. Custom categories appear as Other.</p>
+      <label>Report link<input readonly id="shareAddress"></label>
+      <p>The data lives in the link. It can be copied or edited and cannot be revoked.</p>
+      <div class="actions"><button class="primary" id="copyShare">Copy link</button><a id="viewShared" target="_blank" rel="noopener noreferrer">Preview &amp; README badge</a></div>
     </dialog>
     <dialog id="connectDialog" aria-labelledby="connectTitle">
       <div class="line"><h2 id="connectTitle">Connect your agent</h2><button id="leaveConnect" aria-label="Close setup" data-icon="fail"></button></div>

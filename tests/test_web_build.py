@@ -1,5 +1,6 @@
 """Check the hosted artifact separately from the local application."""
 import tempfile
+from guardlens import Suite
 import unittest
 from html import escape
 from html.parser import HTMLParser
@@ -37,7 +38,11 @@ class DemoTests(unittest.TestCase):
             for element in ("new", "modal", "editor", "mode"):
                 self.assertNotIn(element, assets.ids)
             self.assertNotIn("/builder.js", assets.files)
-            for page in ("", "playground", "demo", "docs", "docs/llm", "docs/connect", "docs/quickstart", "docs/examples",
+            for slug in build_demo.LIBRARY:
+                folder = output / "library" / slug
+                self.assertIn("Try sample", (folder / "index.html").read_text())
+                Suite.model_validate_json((folder / "suite.txt").read_text())
+            for page in ("", "library", "report", "docs/sharing", "playground", "demo", "docs", "docs/llm", "docs/connect", "docs/quickstart", "docs/examples",
                          "docs/policies", "docs/integrations"):
                 assets = Assets()
                 html = (output / page / "index.html").read_text()

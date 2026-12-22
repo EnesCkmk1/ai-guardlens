@@ -1564,3 +1564,15 @@ dialog {
     bottom: -16px;
   }
 }
+#shareDialog {
+  width: min(540px, 95%);
+}
+#shareDialog p {
+  color: var(--soft);
+  font-size: 14px;
+  margin: 16px 0;
+}
+#viewShared {
+  color: var(--accent);
+  font-size: 14px;
+}

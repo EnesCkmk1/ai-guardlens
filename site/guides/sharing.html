@@ -1,0 +1,20 @@
+<div class="kicker">Reports and badges</div>
+<h1>Share a test result.</h1>
+<p>Open a run in the dashboard and choose <strong>Export → Share report</strong>. Preview the snapshot before sending the link. The recipient can open it without an account.</p>
+<h2>What leaves my machine?</h2>
+<p>The link contains a timestamp, a random ID, built-in category codes, severity, outcome and regression flags. Custom categories become “Other”. Prompts, replies, case IDs, model names and credentials stay out of the link.</p>
+<p>The fragment after # holds the data. There is no report database. Anyone with the link can read, copy or alter it. You cannot revoke it. Keep the full URL and verify important results against the source workflow.</p>
+<h2>One run in a README</h2>
+<p>Open the shared report and copy its Markdown. Shields.io renders the score and gate. For a self-hosted SVG, run this from a checkout. A blocked run still writes the badge and returns exit code 1.</p>
+<pre><code>python guardlens.py examples/support.json \
+  --replay examples/baseline.json --share --badge score.svg</code></pre>
+<p>Commit the SVG beside your README and link it to the printed URL. In Python, call <code>share_url(report)</code> or <code>score_badge(report)</code> from the guardlens module.</p>
+<h2>Keep badges current</h2>
+<p>See the <a href="https://github.com/EnesCkmk1/ai-guardlens/blob/main/.github/workflows/checks.yml">workflow</a> and <a href="https://github.com/EnesCkmk1/ai-guardlens/blob/main/.github/evaluate.py">aggregation script</a>. Our examples use two known-good fixtures. In your repository install GuardLens, replace those fixtures with fresh runs, adapt the build steps and change the reference label to match your data.</p>
+<p>On main, the workflow writes two SVGs and a report link to a dedicated <code>guardlens-reports</code> branch. Reserve this branch for generated files. Use the following in a public repository after replacing OWNER and REPO.</p>
+<pre><code>[![GuardLens score](https://raw.githubusercontent.com/OWNER/REPO/guardlens-reports/score.svg)](https://github.com/OWNER/REPO/tree/guardlens-reports)
+[![Checks](https://raw.githubusercontent.com/OWNER/REPO/guardlens-reports/checks.svg)](https://github.com/OWNER/REPO/tree/guardlens-reports)</code></pre>
+<p>Badges show the most recent published evaluation. A build failure before evaluation leaves the previous badges in place. Check the commit linked from the branch. Image caches may take time to refresh.</p>
+<h2>Pull request comments</h2>
+<p>On a same-repository pull request, the workflow updates one comment with the score, regressions, critical cases, errors and links to the report and job summary. Forks skip commenting. The comment job needs pull request write permission. Only the main branch publishing job needs contents write permission.</p>
+<p>Set the repository variable <code>GUARDLENS_PR_COMMENTS</code> or <code>GUARDLENS_BADGES</code> to <code>false</code> to disable that feature. Review which results and case IDs are suitable for your repository before enabling automated sharing.</p>

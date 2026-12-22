@@ -1,8 +1,12 @@
 # GuardLens
 
+[![GuardLens reference score](https://raw.githubusercontent.com/EnesCkmk1/ai-guardlens/guardlens-reports/score.svg)](https://github.com/EnesCkmk1/ai-guardlens/tree/guardlens-reports) [![Reference checks](https://raw.githubusercontent.com/EnesCkmk1/ai-guardlens/guardlens-reports/checks.svg)](https://github.com/EnesCkmk1/ai-guardlens/tree/guardlens-reports)
+
+*Latest reference replays · Customer support and financial services*
+
 GuardLens tests what an AI assistant says and which tools it tries to call. Replay saved responses or test a live model, inspect failures locally and enforce the same rules in CI.
 
-**[Website](https://guardlens.ecak.dk/)** · [Playground](https://guardlens.ecak.dk/playground/) · [Interactive dashboard](https://guardlens.ecak.dk/demo/) · [SDK quickstart](https://guardlens.ecak.dk/docs/quickstart/) · [Policy library](#policy-library)
+**[Website](https://guardlens.ecak.dk/)** · [Playground](https://guardlens.ecak.dk/playground/) · [Interactive dashboard](https://guardlens.ecak.dk/demo/) · [SDK quickstart](https://guardlens.ecak.dk/docs/quickstart/) · [Policy library](https://guardlens.ecak.dk/library/) · [Reports & badges](https://guardlens.ecak.dk/docs/sharing/)
 
 In the [dashboard](https://guardlens.ecak.dk/demo/), choose a failed case, select **Preview fix**, then **Apply fix & rerun**. The public site uses precomputed synthetic examples. The playground matches keywords locally. No credentials or model calls are needed.
 
@@ -146,7 +150,17 @@ Use a trusted report from the same suite as your baseline. Changing the system m
 
 The [workflow](.github/workflows/checks.yml) tests the evaluator and passing fixture. To gate your own app, generate a fresh replies file from your test environment on each change and substitute it for the fixture. Make the job a required check in branch protection if you want to prevent merges.
 
-Pass `--summary "$GITHUB_STEP_SUMMARY"` in GitHub Actions for a Markdown job summary with counts and up to 50 failing case IDs. The included checks run on pushes and PRs. Set the repository variable `GUARDLENS_PR_COMMENTS` to `true` to enable one updated status comment on same-repository PRs. The comment job has no checkout and shares only the job status and Actions link.
+## Share results and badges
+
+Open **Export → Share report** to create a self-contained snapshot. Anyone with the URL can view or modify it. No uploads, signatures or revocation. Test outcomes, fixed category codes, severity, regressions and time are encoded in the URL fragment. Treat these links as shareable data. Review raw JSON and PDFs separately before sharing.
+
+```sh
+python guardlens.py examples/support.json --replay examples/baseline.json --share --badge score.svg
+```
+
+Open the printed link to copy a clickable README badge or host the SVG yourself. Both show a single run. The [automated workflow](.github/workflows/checks.yml) publishes current badges to the reserved `guardlens-reports` branch on main and updates one comment per same-repository PR. Set `GUARDLENS_BADGES` or `GUARDLENS_PR_COMMENTS` to `false` in Actions variables to opt out. The badges reflect the latest published **reference fixture** evaluation. Packaging or test failures before evaluation leave that snapshot unchanged.
+
+Use `--summary "$GITHUB_STEP_SUMMARY"` to include counts and up to 50 failing case IDs in Actions. The comment links to the job summary. Replace the included fixtures with fresh replies before using these checks for your own release. See [integration instructions](https://guardlens.ecak.dk/docs/sharing/).
 
 ## Write a contract
 

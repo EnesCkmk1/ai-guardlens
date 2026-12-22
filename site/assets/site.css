@@ -776,3 +776,121 @@ textarea {
     padding: 7px 10px;
   }
 }
+.catalog {
+  max-width: 880px;
+  padding-top: clamp(36px, 6vw, 86px);
+}
+.catalog p {
+  margin: 16px 0 24px;
+  max-width: 65ch;
+  font-size: 17px;
+}
+.catalog h2 {
+  margin: 42px 0 20px;
+  font-size: 27px;
+}
+.catalog .actions {
+  flex-wrap: wrap;
+}
+.catalog :is(input, select) {
+  background: var(--panel);
+  border: 1px solid #39394d;
+  border-radius: 10px;
+  font: inherit;
+  color: inherit;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.catalog input {
+  flex: 1 1 270px;
+}
+.catalog .choices a[hidden] {
+  display: none;
+}
+.catalog .choices a > .lucide:first-child,
+.catalog .choices a > .lucide:last-child {
+  grid-row: 1/4;
+}
+.catalog .choices a small {
+  grid-column: 2;
+  margin: 7px 0 0;
+  color: var(--violet);
+}
+.catalog details {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+.catalog summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.catalog small {
+  font-size: 11px;
+  margin: 6px 0 0 19px;
+}
+.catalog blockquote {
+  margin: 14px 0;
+  padding: 16px;
+  background: var(--panel);
+  border-left: 3px solid var(--violet);
+}
+#matches {
+  font: 13px var(--mono);
+  margin: 18px 0 0;
+}
+@media (max-width: 480px) {
+  header .links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+#snapshot h1 {
+  margin-top: 16px;
+}
+#stamp {
+  margin-left: 0;
+}
+#gate {
+  -webkit-text-fill-color: currentColor;
+  background: none;
+  font-size: 0.62em;
+}
+#gate.pass {
+  color: var(--green);
+}
+#gate.fail {
+  color: var(--red);
+}
+#groups div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr 72px;
+  gap: 12px;
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+#groups span {
+  font-size: 14px;
+  color: var(--muted);
+}
+#groups strong {
+  text-align: right;
+}
+#groups progress {
+  accent-color: var(--violet);
+  width: 100%;
+  height: 9px;
+}
+#markdown {
+  font: 13px/1.5 var(--mono);
+  height: 104px;
+}
+@media (max-width: 600px) {
+  #groups div {
+    grid-template-columns: 1fr auto auto;
+    font-size: 14px;
+  }
+  #groups progress {
+    display: none;
+  }
+}

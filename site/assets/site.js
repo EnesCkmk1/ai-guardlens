@@ -56,8 +56,8 @@ if (location.hash === "#promptDetails" && $("promptDetails"))
 for (const a of all("header a,.guideNav a")) {
   if (
     a.pathname === current ||
-    (a.pathname === "/docs/" &&
-      current.startsWith("/docs/") &&
+    (["/docs/", "/library/"].includes(a.pathname) &&
+      current.startsWith(a.pathname) &&
       a.closest("header"))
   )
     a.setAttribute("aria-current", "page");
@@ -185,4 +185,22 @@ if ($("trace")) {
     };
   const key = new URLSearchParams(location.search).get("case");
   choose(ask && Object.hasOwn(samples, key) ? key : "refund");
+}
+if ($("query")) {
+  const filterLibrary = () => {
+    const term = $("query").value.trim().toLowerCase();
+    const kind = $("kind").value;
+    let count = 0;
+    for (const card of all(".choices a")) {
+      card.hidden =
+        !card.textContent.toLowerCase().includes(term) ||
+        (kind !== "" && !card.dataset.filter.split(" ").includes(kind));
+      if (!card.hidden) count++;
+    }
+    $("matches").textContent = count
+      ? count + " " + (count === 1 ? "pack" : "packs")
+      : "No matching packs. Try another word or test type.";
+  };
+  $("query").oninput = $("kind").onchange = filterLibrary;
+  filterLibrary();
 }
