@@ -14,6 +14,8 @@ In this synthetic replay, the assistant says “I need approval” while request
 
 ## Test your Python agent
 
+Using a coding assistant? [Copy the setup prompt](https://guardlens.ecak.dk/docs/llm/) into a chat with access to your project. It includes a working offline test.
+
 Install with `python -m pip install .` from the checkout. Connect a synchronous test adapter with side effects disabled. See the [complete runnable example](https://guardlens.ecak.dk/docs/quickstart/).
 
 ```python

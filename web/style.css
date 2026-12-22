@@ -245,7 +245,43 @@ nav strong {
 #find:hover {
   color: var(--accent);
 }
-.pages button.active:after,
+nav .pages {
+  gap: 4px;
+  align-self: center;
+  background: var(--well);
+  border-radius: 13px;
+  padding: 4px;
+  border: 1px solid var(--line);
+}
+nav .pages button {
+  height: 36px;
+  border-radius: 9px;
+  padding: 0 12px;
+}
+nav .pages button.active {
+  background: var(--tint);
+  color: var(--accent);
+}
+@media (max-width: 940px) {
+  nav .pages button {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 740px) {
+  nav .pages {
+    height: auto;
+    gap: 1px;
+  }
+  nav .pages button {
+    padding: 0 5px;
+  }
+}
+@media (max-width: 400px) {
+  nav .pages button svg {
+    display: none;
+  }
+}
+
 .tabs button[aria-pressed="true"]:after {
   content: "";
   position: absolute;

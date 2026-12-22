@@ -1,5 +1,6 @@
 """Publish only the static UI and evaluated synthetic scenarios."""
 import json
+from html import escape
 from pathlib import Path
 from shutil import copyfile, copytree
 
@@ -71,7 +72,7 @@ def build():
 
 
 SITE = ROOT / "site"
-GUIDES = {"": "Documentation", "quickstart": "Quickstart", "policies": "Policies",
+GUIDES = {"": "Documentation", "llm": "LLM setup", "quickstart": "Quickstart", "policies": "Policies",
           "integrations": "Integrations", "examples": "Examples"}
 
 
@@ -104,12 +105,14 @@ def fixtures(packs):
 def pages(packs):
     copytree(SITE / "assets", OUT / "assets", dirs_exist_ok=True)
     (OUT / "assets/lens.svg").write_text(illustration())
+    copyfile(SITE / "setup.txt", OUT / "setup.txt")
+    prompt = escape((SITE / "setup.txt").read_text().strip())
     frame = (SITE / "frame.html").read_text()
     def write(route, title, description, body):
         folder = OUT / route
         folder.mkdir(parents=True, exist_ok=True)
         page = frame.replace("{{title}}", title).replace("{{description}}", description)
-        (folder / "index.html").write_text(page.replace("{{content}}", body))
+        (folder / "index.html").write_text(page.replace("{{content}}", body).replace("{{setup}}", prompt))
 
     payload = json.dumps(fixtures(packs)).replace("<", r"\u003c")
     script = f'<script type="application/json" id="fixtures">{payload}</script>'

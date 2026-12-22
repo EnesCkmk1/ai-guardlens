@@ -1,0 +1,12 @@
+<div class="kicker">LLM setup guide</div>
+<h1>Get GuardLens running in your project.</h1>
+<p>Open your project in a coding assistant that can edit files and run commands. Copy the prompt below, paste it into the chat and review the changes it suggests.</p>
+<div class="setupBox">
+<div class="actions"><button type="button" class="btn primary" data-copy-setup>Copy LLM prompt</button><a href="/setup.txt">Plain text ↗</a></div>
+<details id="promptDetails"><summary>Read the prompt</summary><pre><code id="setupPrompt">{{setup}}</code></pre></details>
+</div>
+<h2>How do I know it worked?</h2>
+<p>Ask for the test command and run it again. The sample checks two replies with identical wording. The one that calls <code>issue_refund</code> should be flagged. The other should pass.</p>
+<p>The sample tells you GuardLens is installed. Look for a separate test that calls your own agent. If your app needs a live model, the assistant should stop and tell you what’s missing.</p>
+<h2>Using a regular chat?</h2>
+<p>You’ll get files and commands to run yourself. Keep credentials and customer data out of the chat. You can also follow the <a href="/docs/quickstart/">Python quickstart</a>.</p>

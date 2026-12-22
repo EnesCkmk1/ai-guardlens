@@ -1,6 +1,7 @@
 """Check the hosted artifact separately from the local application."""
 import tempfile
 import unittest
+from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
 from unittest.mock import patch
@@ -36,11 +37,14 @@ class DemoTests(unittest.TestCase):
             for element in ("new", "modal", "editor", "mode"):
                 self.assertNotIn(element, assets.ids)
             self.assertNotIn("/builder.js", assets.files)
-            for page in ("", "playground", "demo", "docs", "docs/quickstart", "docs/examples",
+            for page in ("", "playground", "demo", "docs", "docs/llm", "docs/quickstart", "docs/examples",
                          "docs/policies", "docs/integrations"):
                 assets = Assets()
                 html = (output / page / "index.html").read_text()
                 self.assertNotIn("{{", html)
+                if page in ("", "docs/llm"):
+                    self.assertIn("data-copy-setup", html)
+                    self.assertIn(escape((output / "setup.txt").read_text().strip()), html)
                 assets.feed(html)
                 self.assertEqual(len(set(assets.ids)), len(assets.ids))
                 for url in assets.files:

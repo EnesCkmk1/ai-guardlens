@@ -1,15 +1,63 @@
 const $ = (id) => document.getElementById(id);
 const all = (selector) => [...document.querySelectorAll(selector)];
+const current = location.pathname.replace(/\/?$/, "/");
+const menu = $("menu");
+menu.hidden = false;
+function toggleMenu(open) {
+  menu.setAttribute("aria-expanded", String(open));
+  $("navigation").classList.toggle("open", open);
+}
+menu.onclick = () => {
+  const open = menu.getAttribute("aria-expanded") !== "true";
+  toggleMenu(open);
+  if (open) $("navigation").querySelector("a").focus();
+};
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+    toggleMenu(false);
+    menu.focus();
+  }
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest("header")) toggleMenu(false);
+});
+for (const button of all("[data-copy-setup]")) {
+  const original = [...button.childNodes];
+  button.setAttribute("aria-live", "polite");
+  let timer;
+  button.onclick = async () => {
+    const prompt = $("setupPrompt");
+    try {
+      await navigator.clipboard.writeText(
+        (prompt.content || prompt).textContent.trim(),
+      );
+      button.textContent = "Copied! Paste in chat";
+      clearTimeout(timer);
+      timer = setTimeout(() => button.replaceChildren(...original), 2500);
+    } catch {
+      if (!$("promptDetails")) {
+        location.assign("/docs/llm/#promptDetails");
+        return;
+      }
+      $("promptDetails").open = true;
+      window.getSelection().selectAllChildren(prompt);
+      button.textContent = "Select and copy below";
+    }
+  };
+}
+if (location.hash === "#promptDetails" && $("promptDetails"))
+  $("promptDetails").open = true;
 for (const a of all("header a,.guideNav a")) {
   if (
-    a.pathname === location.pathname ||
+    a.pathname === current ||
     (a.pathname === "/docs/" &&
-      location.pathname.startsWith("/docs/") &&
+      current.startsWith("/docs/") &&
+      current !== "/docs/llm/" &&
       a.closest("header"))
   )
     a.setAttribute("aria-current", "page");
 }
-for (const block of all(".manual pre")) {
+for (const block of all(".manual > pre")) {
   const button = document.createElement("button");
   button.textContent = "Copy";
   button.addEventListener("click", async () => {
