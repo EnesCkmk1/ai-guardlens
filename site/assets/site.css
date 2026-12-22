@@ -623,10 +623,48 @@ textarea {
 .outline a:focus-visible {
   outline-offset: -2px;
 }
-.trail {
+.guideBar,
+.guideTools,
+#copyGuide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   font-size: 14px;
+}
+.guideBar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
   color: var(--soft);
-  margin-bottom: 15px;
+}
+.guideTools {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.guideTools a {
+  padding-block: 8px;
+}
+#copyGuide {
+  gap: 8px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  font-weight: 700;
+  padding: 8px 12px;
+  min-height: 40px;
+}
+#copyGuide:hover {
+  background: var(--tint);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+#guideText {
+  width: 100%;
+  height: 180px;
+  padding: 14px;
+  margin-bottom: 16px;
+  font: 14px/1.5 var(--mono);
 }
 .guide i[data-icon] {
   display: inline-flex;

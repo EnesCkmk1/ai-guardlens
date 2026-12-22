@@ -46,8 +46,8 @@ class DemoTests(unittest.TestCase):
                          "docs/policies", "docs/integrations"):
                 assets = Assets()
                 html = (output / page / "index.html").read_text()
-                self.assertNotIn("{{", html)
-                self.assertNotIn("/docs/llm/", html.split("</header>")[0])
+                self.assertNotRegex(html, r"(?<!\$)\{\{")
+                self.assertNotIn("/docs/llm/", html.split("</header>")[0].split("<header")[-1])
                 if page != "docs/llm":
                     self.assertNotIn("data-copy-setup", html)
                     self.assertNotIn('id="setupPrompt"', html)
@@ -59,6 +59,19 @@ class DemoTests(unittest.TestCase):
                 assets.feed(html)
                 self.assertEqual(len(set(assets.ids)), len(assets.ids))
                 if page.startswith("docs"):
+                    self.assertIn("copyGuide", assets.ids)
+                    markdown = (output / page / "index.md").read_text()
+                    self.assertIn(f"https://guardlens.ecak.dk/{page}/index.md", (output / "llms.txt").read_text())
+                    self.assertIn(f"Source: https://guardlens.ecak.dk/{page}/", markdown)
+                    self.assertIn(escape(markdown), html)
+                    self.assertNotRegex(markdown, r"(?<!\$)\{\{")
+                    self.assertNotIn("Copy to LLM", markdown)
+                    self.assertNotIn("](/", markdown)
+                    if page == "docs/quickstart":
+                        self.assertIn("```python\nfrom guardlens import GuardLens", markdown)
+                        self.assertIn("https://guardlens.ecak.dk/docs/policies/", markdown)
+                    if page == "docs/llm":
+                        self.assertIn((output / "setup.txt").read_text().strip(), markdown)
                     self.assertIn("guideToggle", assets.ids)
                     self.assertIn("guideLinks", assets.ids)
                     anchors = [url[1:] for url in assets.files if url.startswith("#") and url != "#content"]

@@ -62,6 +62,27 @@ for (const a of all("header a,.guideNav a")) {
   )
     a.setAttribute("aria-current", "page");
 }
+const copyGuide = $("copyGuide");
+if (copyGuide) {
+  const text = $("guideText");
+  const label = copyGuide.querySelector("span");
+  let reset;
+  copyGuide.hidden = false;
+  copyGuide.onclick = async () => {
+    clearTimeout(reset);
+    try {
+      await navigator.clipboard.writeText(text.value);
+      text.hidden = true;
+      label.textContent = "Copied";
+    } catch {
+      text.hidden = false;
+      text.focus();
+      text.select();
+      label.textContent = "Copy selection";
+    }
+    reset = setTimeout(() => (label.textContent = "Copy to LLM"), 2500);
+  };
+}
 const guideToggle = $("guideToggle");
 if (guideToggle) {
   guideToggle.hidden = false;

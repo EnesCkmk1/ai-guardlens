@@ -5,6 +5,7 @@ from html import escape
 from pathlib import Path
 from shutil import copyfile, copytree
 
+from guide_markdown import GuideMarkdown, ORIGIN
 from lens_art import illustration
 
 from guardlens import Reply, example, recorded
@@ -68,7 +69,7 @@ def build():
     for path in OUT.rglob("*"):
         if path.is_dir():
             continue
-        if path.suffix not in {".js", ".css", ".svg", ".html", ".woff2", ".txt"}:
+        if path.suffix not in {".js", ".css", ".svg", ".html", ".woff2", ".txt", ".md"}:
             raise ValueError(f"Unexpected output: {path.name}")
 
 
@@ -92,7 +93,9 @@ GUIDES = {
 }
 
 
-def documentation(write):
+def documentation(write, prompt):
+    guide_index = ["# GuardLens", "", "> Test agent replies, tool calls and arguments against repeatable policies.",
+             "", "## Documentation", ""]
     pages = [(group, slug, name, icon) for group, items in GUIDES.items()
              for slug, name, icon in items]
 
@@ -108,6 +111,10 @@ def documentation(write):
                 menu.append(f'<a href="{url(key)}" data-icon="{icon}"{current}>{title}</a>')
 
         content = (SITE / "guides" / f"{slug or 'index'}.html").read_text()
+        content = content.replace("{{setup}}", prompt)
+        markdown = GuideMarkdown(url(slug)).render(content)
+        alternate = url(slug) + "index.md"
+        guide_index.append(f"- [{name}]({ORIGIN}{alternate})")
         outline = []
         for heading in re.findall(r"<h2>([^<]+)</h2>", content):
             anchor = re.sub("[^a-z0-9]+", "-", heading.lower()).strip("-")
@@ -129,7 +136,16 @@ def documentation(write):
             <div id="guideLinks">{''.join(menu)}</div>
           </nav>
           <article class="manual">
-            <div class="trail"><a href="/docs/">Docs</a><i data-icon="right"></i>{group}</div>
+            <div class="guideBar">
+              <div class="trail"><a href="/docs/">Docs</a><i data-icon="right"></i>{group}</div>
+              <div class="guideTools">
+                <a href="{alternate}" title="Open this guide as Markdown">Markdown</a>
+                <button id="copyGuide" data-icon="copy" aria-live="polite" hidden>
+                  <span>Copy to LLM</span>
+                </button>
+              </div>
+            </div>
+            <textarea id="guideText" aria-label="Guide Markdown" readonly hidden>{escape(markdown)}</textarea>
             {content}
             <nav class="pager" aria-label="Adjacent guides">{''.join(pager)}</nav>
           </article>
@@ -138,7 +154,9 @@ def documentation(write):
           </nav>
         </div>"""
         write("docs/" + slug, name if slug else "Documentation",
-              f"GuardLens {name.lower()} for Python agent testing.", body)
+              f"GuardLens {name.lower()} for Python agent testing.", body, alternate=alternate)
+        (OUT / alternate.lstrip("/")).write_text(markdown, encoding="utf-8")
+    (OUT / "llms.txt").write_text("\n".join(guide_index) + "\n", encoding="utf-8")
 
 
 def fixtures(packs):
@@ -230,11 +248,14 @@ def pages(packs):
     copyfile(SITE / "setup.txt", OUT / "setup.txt")
     prompt = escape((SITE / "setup.txt").read_text().strip())
     frame = (SITE / "frame.html").read_text()
-    def write(route, title, description, body):
+    def write(route, title, description, body, *, alternate=None):
         folder = OUT / route
         folder.mkdir(parents=True, exist_ok=True)
         page = frame.replace("{{title}}", title).replace("{{description}}", description)
-        (folder / "index.html").write_text(page.replace("{{content}}", body).replace("{{setup}}", prompt))
+        if alternate:
+            link = f'<link rel="alternate" type="text/markdown" href="{alternate}">'
+            page = page.replace("</head>", link + "\n</head>")
+        (folder / "index.html").write_text(page.replace("{{content}}", body))
 
     payload = json.dumps(fixtures(packs)).replace("<", r"\u003c")
     script = f'<script type="application/json" id="fixtures">{payload}</script>'
@@ -247,7 +268,7 @@ def pages(packs):
     library(write)
     write("report", "Shared report", "Read a GuardLens evaluation summary.",
           (SITE / "report.html").read_text())
-    documentation(write)
+    documentation(write, prompt)
 
 
 if __name__ == "__main__":
