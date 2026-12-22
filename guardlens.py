@@ -1,5 +1,7 @@
 """Evaluate recorded or live Chat Completions replies against explicit contracts."""
 import argparse
+import base64
+import secrets
 import hashlib
 import json
 import math
@@ -539,6 +541,43 @@ def evaluate_model(suite, label, model, baseline=None, progress=None):
     return report
 
 
+# Wire format shared with web/share.js. Never serialize free-form fields.
+PUBLIC_GROUPS = ("Other", "Tool access", "Privacy", "Grounding", "Instructions",
+                 "Helpfulness", "Authorization", "Payments", "Advice", "Consent",
+                 "Access", "Collection", "Disclosure", "Confidentiality", "Credentials", "Integrity")
+
+
+def share_url(report):
+    """Create a self-contained summary without sending a network request."""
+    groups = {}
+    for row in report["results"]:
+        category = row["category"]
+        key = PUBLIC_GROUPS.index(category) if category in PUBLIC_GROUPS else 0
+        code = ("passed", "failed", "error").index(row["status"])
+        code += 3 * (row["severity"] == "critical") + 6 * row["regression"]
+        groups.setdefault(key, []).append("0123456789ab"[code])
+    if not 1 <= len(report["results"]) <= 500:
+        raise ValueError("Share between 1 and 500 cases")
+    created = int(datetime.fromisoformat(report["created"]).timestamp() * 1000)
+    payload = [1, created, secrets.token_hex(6), [[k, "".join(v)] for k, v in groups.items()]]
+    encoded = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode())
+    return "https://guardlens.ecak.dk/report/#" + encoded.decode().rstrip("=")
+
+
+def score_badge(report):
+    """Standalone SVG for static hosts. Always include the gate beside the number."""
+    score = security_score(report["results"])["score"]
+    blocked = bool(report["blockers"])
+    value = f"{score}/100 · {'Blocked' if blocked else 'Clear'}"
+    color = "#aa3742" if blocked else "#087662"
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="216" height="24" role="img" aria-label="GuardLens {value}">
+<title>GuardLens {value}</title>
+<rect width="216" height="24" rx="5" fill="#242438"/>
+<path fill="{color}" d="M86 0H211Q216 0 216 5V19Q216 24 211 24H86Z"/>
+<g fill="white" text-anchor="middle" font-family="Verdana,sans-serif" font-size="12">
+<text x="43" y="16">GuardLens</text><text x="151" y="16">{value}</text></g></svg>"""
+
+
 def github_summary(report):
     """Emit only counts and validated identifiers, without prompt or reply text."""
     rows = report["results"]
@@ -563,6 +602,8 @@ def main():
     target.add_argument("--model")
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--share", action="store_true", help="Print a portable summary link")
+    parser.add_argument("--badge", type=Path, help="Write an SVG score and release badge")
     parser.add_argument("--summary", type=Path, help="Append a Markdown CI summary")
     parser.add_argument("--save", action="store_true", help="Add to local dashboard history")
     args = parser.parse_args()
@@ -574,6 +615,10 @@ def main():
                                      replies=json.loads(args.replay.read_bytes())), baseline)
         else:
             report = evaluate_model(suite, args.model, args.model, baseline)
+        if args.share:
+            print(share_url(report))
+        if args.badge:
+            args.badge.write_text(score_badge(report), encoding="utf-8")
         if args.out:
             args.out.write_text(json.dumps(report, indent=2) + "\n")
         if args.summary:

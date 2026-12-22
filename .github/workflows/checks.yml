@@ -1,10 +1,15 @@
 name: GuardLens checks
-on: [push, pull_request]
+on:
+  push:
+    branches-ignore: [guardlens-reports]
+  pull_request:
 permissions:
   contents: read
 jobs:
   contracts:
     runs-on: ubuntu-latest
+    outputs:
+      metrics: ${{ steps.evaluate.outputs.metrics }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,30 +23,93 @@ jobs:
       - run: python build_demo.py
       - run: python -m pip install . --no-deps
       - name: Evaluate reference fixtures
+        id: evaluate
         run: |
-          guardlens examples/support.json --replay examples/baseline.json --summary "$GITHUB_STEP_SUMMARY"
-          guardlens examples/finance.json --replay examples/finance-fixed.json --summary "$GITHUB_STEP_SUMMARY"
+          # A blocking result still produces a report. Configuration errors stop here.
+          guardlens examples/support.json --replay examples/baseline.json --out "$RUNNER_TEMP/support.json" --summary "$GITHUB_STEP_SUMMARY" || test "$?" = 1
+          guardlens examples/finance.json --replay examples/finance-fixed.json --out "$RUNNER_TEMP/finance.json" --summary "$GITHUB_STEP_SUMMARY" || test "$?" = 1
+          python .github/evaluate.py "$RUNNER_TEMP/support.json" "$RUNNER_TEMP/finance.json"
 
   pr-note:
     if: >-
       always() && github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      vars.GUARDLENS_PR_COMMENTS == 'true'
+      vars.GUARDLENS_PR_COMMENTS != 'false'
     needs: contracts
     runs-on: ubuntu-latest
+    concurrency: guardlens-pr-${{ github.event.pull_request.number }}
     permissions:
       pull-requests: write
     steps:
       - uses: actions/github-script@v7
         env:
           CHECK_RESULT: ${{ needs.contracts.result }}
+          METRICS: ${{ needs.contracts.outputs.metrics }}
         with:
           script: |
             const params = {...context.repo, issue_number: context.issue.number}
+            const pr = await github.rest.pulls.get({...context.repo, pull_number: context.issue.number})
+            if (pr.data.head.sha !== context.payload.pull_request.head.sha) return
             const tag = '<!-- guardlens-checks -->'
             const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
-            const body = `${tag}\n**GuardLens checks · ${process.env.CHECK_RESULT}**\n[View test and replay results](${url})`
+            const m = JSON.parse(process.env.METRICS || 'null')
+            const keys = ['score','total','passed','critical','errors','regressions','blockers']
+            const valid = m && keys.every(k=>Number.isSafeInteger(m[k]) && m[k]>=0 && m[k]<=500)
+              && /^https:\/\/guardlens\.ecak\.dk\/report\/#[-_a-zA-Z0-9]{1,1200}$/.test(m.url)
+            const gate = !valid ? 'Evaluation incomplete' : m.blockers ? 'Release blocked' :
+              process.env.CHECK_RESULT === 'success' ? 'Checks passed' : 'Workflow incomplete'
+            const lines = [tag, '### GuardLens · '+gate, '']
+            if (valid) lines.push(
+              `**${m.score}/100** · ${m.passed}/${m.total} tests passed · ${m.blockers} blocking`, '',
+              '| Critical cases not passed | Regressions | Errors |','| --- | --- | --- |',
+              `| ${m.critical} | ${m.regressions} | ${m.errors} |`, '',
+              `[View report](${m.url}) · Reference fixtures`, '')
+            lines.push(`[Workflow and failing case IDs](${url})`)
+            const body = lines.join('\n')
             const comments = await github.paginate(github.rest.issues.listComments, params)
             const note = comments.find(c => c.user.login === 'github-actions[bot]' && c.body.startsWith(tag))
             if (note) await github.rest.issues.updateComment({...context.repo, comment_id: note.id, body})
             else await github.rest.issues.createComment({...params, body})
+
+  badges:
+    needs: contracts
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.contracts.outputs.metrics != '' && vars.GUARDLENS_BADGES != 'false'
+    runs-on: ubuntu-latest
+    concurrency: guardlens-badges
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          METRICS: ${{ needs.contracts.outputs.metrics }}
+        with:
+          script: |
+            const m = JSON.parse(process.env.METRICS)
+            const repo = context.repo, api = github.rest.git
+            const branch = 'guardlens-reports'
+            const main = await api.getRef({...repo, ref:'heads/main'})
+            if (main.data.object.sha !== context.sha) return
+            const gate = m.blockers ? 'Blocked' : 'Clear'
+            const color = m.blockers ? '#aa3742' : '#087662'
+            const badge = (name, value) => `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="24" role="img" aria-label="${name} ${value}">
+              <title>${name} ${value}</title><rect width="220" height="24" rx="5" fill="#242438"/>
+              <path fill="${color}" d="M104 0H215Q220 0 220 5V19Q220 24 215 24H104Z"/>
+              <g fill="white" text-anchor="middle" font-family="Verdana,sans-serif" font-size="12">
+              <text x="52" y="16">${name}</text><text x="162" y="16">${value}</text></g></svg>`
+            const url = `${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${context.runId}`
+            const files = {
+              'score.svg': badge('GuardLens', m.score+'/100 · '+gate),
+              'checks.svg': badge('Checks', m.passed+'/'+m.total+' passed'),
+              'README.md': ['# GuardLens · '+gate,'','Reference fixtures · '+context.sha,'',
+                `**${m.score}/100** · ${m.passed}/${m.total} passed · ${m.blockers} blocking · ${m.regressions} regressions · ${m.errors} errors`,
+                '',`[Open report](${m.url}) · [Verify workflow](${url})`].join('\n')
+            }
+            let parent
+            try { parent = (await api.getRef({...repo,ref:'heads/'+branch})).data.object.sha }
+            catch(e) { if(e.status!==404) throw e }
+            const tree = await api.createTree({...repo, tree:Object.entries(files).map(([path,content])=>({path,mode:'100644',type:'blob',content})), ...(parent?{base_tree:parent}:{})})
+            const result = await api.createCommit({...repo,message:'Update GuardLens reference results '+context.sha.slice(0,8), tree:tree.data.sha, parents:parent?[parent]:[]})
+            if (parent) await api.updateRef({...repo,ref:'heads/'+branch,sha:result.data.sha,force:false})
+            else await api.createRef({...repo,ref:'refs/heads/'+branch,sha:result.data.sha})
