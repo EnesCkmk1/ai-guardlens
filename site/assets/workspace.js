@@ -1,3 +1,65 @@
+// Inputs are validated numeric fields and a fixed set of schedule options.
+// No project key or repository-supplied code is embedded in the YAML.
+function guardLensWorkflow({ cadence, weekday, utc_hour }) {
+  if (
+    !Number.isInteger(weekday) ||
+    weekday < 0 ||
+    weekday > 6 ||
+    !Number.isInteger(utc_hour) ||
+    utc_hour < 0 ||
+    utc_hour > 23 ||
+    !["daily", "weekly", "weekdays", "manual"].includes(cadence)
+  )
+    throw Error("Choose a valid schedule.");
+  const day =
+    cadence === "weekly" ? weekday : cadence === "weekdays" ? "1-5" : "*";
+  const timing =
+    cadence === "manual"
+      ? ""
+      : '\n  schedule:\n    - cron: "17 ' + utc_hour + " * * " + day + '"';
+  return `name: GuardLens
+on:
+  pull_request:
+  workflow_dispatch:${timing}
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          ref: \${{ github.event.pull_request.base.sha }}
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -I -m pip install git+https://github.com/EnesCkmk1/ai-guardlens.git@222c63ce610dca3c9fcba05db33c99b44a1cd64f
+      - name: Evaluate recorded replies
+        env:
+          GUARDLENS_UPLOAD_TOKEN: \${{ github.event_name != 'pull_request' && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch && secrets.GUARDLENS_UPLOAD_TOKEN || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ -f reference/suite.json && -f reference/replies.json ]]; then
+            guardlens reference/suite.json --replay reference/replies.json --out "$RUNNER_TEMP/base.json" || test "$?" = 1
+            args+=(--baseline "$RUNNER_TEMP/base.json")
+          elif [[ -f candidate/baseline.json ]]; then
+            args+=(--baseline candidate/baseline.json)
+          fi
+          if [[ -n "$GUARDLENS_UPLOAD_TOKEN" ]]; then args+=(--sync); fi
+          guardlens candidate/suite.json --replay candidate/replies.json --summary "$GITHUB_STEP_SUMMARY" "\${args[@]}"
+`;
+}
 window.startWorkspace = async (root) => {
   const el = (id) => root.querySelector("#" + id);
   const { encode, decode, score } = window.guardlensSnapshot;
@@ -37,6 +99,8 @@ window.startWorkspace = async (root) => {
   const wipeKey = () => {
     el("keyPanel").hidden = true;
     el("keyValue").value = "";
+    el("inviteUrl").value = el("readValue").value = "";
+    el("inviteBox").hidden = el("readBox").hidden = true;
   };
   const check = ({ data, error }) => {
     if (error) {
@@ -91,12 +155,334 @@ window.startWorkspace = async (root) => {
     sessionStorage.removeItem("pending-run");
     el("pending").hidden = true;
   }
+  const rpc = async (op, args = {}, pid = selected()) => {
+    const { data, error } = await client.rpc("workspace_action", {
+      pid,
+      op,
+      args,
+    });
+    if (error)
+      throw Error(
+        op === "join"
+          ? "Invitation expired, already used or already a member."
+          : "Could not update this project. Check your role and refresh.",
+      );
+    return data;
+  };
+  const secret = (prefix) =>
+    prefix + hex(crypto.getRandomValues(new Uint8Array(32)));
+  const digest = async (value) =>
+    hex(
+      new Uint8Array(
+        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
+      ),
+    );
+  const toolStatus = (message) => (el("teamStatus").textContent = message);
+  let access, settings;
+  const toolAction = (fn) =>
+    action(async () => {
+      toolStatus("");
+      try {
+        await fn(selected());
+      } catch (error) {
+        toolStatus(error.message);
+      }
+    });
+  const button = (label, fn) => {
+    const b = node("button", label);
+    b.onclick = toolAction(fn);
+    return b;
+  };
+  const row = (...items) => {
+    const div = node("div", "", "teamRow");
+    div.append(...items);
+    return div;
+  };
+  function reveal(box, input, value, pid) {
+    if (!root.isConnected || pid !== selected()) return;
+    el(box).hidden = false;
+    el(input).value = value;
+    el(input).select();
+  }
+  async function updateTeam(pid, op, args) {
+    await rpc(op, args, pid);
+    await loadRuns();
+  }
+  function showTools(info) {
+    access = info.role;
+    const owner = access === "owner",
+      manager = owner || access === "admin";
+    el("accessLabel").textContent = access;
+    el("projectTools").hidden = false;
+    el("apiPanel").hidden =
+      el("deleteSettings").hidden =
+      el("repoSettings").hidden =
+      el("publishTools").hidden =
+        !owner;
+    el("inviteTools").hidden = !manager;
+    el("leaveTeam").hidden = owner;
+    el("saveControls").hidden = access === "viewer";
+    const roles = owner ? ["viewer", "member", "admin"] : ["viewer", "member"];
+    const options = () => roles.map((r) => new Option(r, r));
+    el("inviteLevel").replaceChildren(...options());
+    el("roster").replaceChildren(
+      ...info.members.map((person) => {
+        const label = node(
+          "strong",
+          person.name + (person.id === info.self ? " (you)" : ""),
+        );
+        if (!manager || !roles.includes(person.role))
+          return row(label, node("span", person.role));
+        const select = node("select");
+        select.setAttribute("aria-label", "Role for " + person.name);
+        select.replaceChildren(...options());
+        select.value = person.role;
+        select.onchange = toolAction(async (pid) => {
+          const role = select.value;
+          select.value = person.role;
+          if (confirm("Change " + person.name + " to " + role + "?"))
+            await updateTeam(pid, "role", { id: person.id, role });
+        });
+        return row(
+          label,
+          select,
+          button("Remove", async (pid) => {
+            if (confirm("Remove " + person.name + " from this project?"))
+              await updateTeam(pid, "remove", { id: person.id });
+          }),
+        );
+      }),
+    );
+    el("invites").replaceChildren(
+      ...(info.invites || []).map((inv) =>
+        row(
+          node("span", inv.role + " link · expires " + date(inv.expires)),
+          button("Cancel link", (pid) =>
+            updateTeam(pid, "cancel", { id: inv.id }),
+          ),
+        ),
+      ),
+    );
+    el("readKeys").replaceChildren(
+      ...(info.keys || []).map((key) =>
+        row(
+          node(
+            "span",
+            key.label +
+              " · " +
+              key.calls +
+              " calls · " +
+              (key.last_used ? date(key.last_used) : "never used"),
+          ),
+          button("Revoke", async (pid) => {
+            if (confirm("Revoke " + key.label + "?"))
+              await updateTeam(pid, "revoke", { id: key.id });
+          }),
+        ),
+      ),
+    );
+    el("quota").textContent =
+      "Today (UTC) · " +
+      (info.usage?.read || 0) +
+      " reads · " +
+      (info.usage?.upload || 0) +
+      " uploads. Each direction allows 30 requests per minute and 500 per day across all keys.";
+    settings = info.automation;
+    el("automation").hidden = !owner && !settings;
+    el("linked").hidden = !settings;
+    el("repo").value = el("repoName").textContent = settings?.repo || "";
+    el("cadence").value = settings?.cadence || "manual";
+    el("hour").value = settings?.utc_hour ?? 5;
+    el("day").value = settings?.weekday ?? 1;
+    el("cadence").onchange();
+    el("workflowCode").value = "";
+    if (settings) {
+      el("workflowState").textContent =
+        "Saved plan · " +
+        settings.cadence +
+        ". Check GitHub to verify the active workflow.";
+      const base = "https://github.com/" + settings.repo;
+      el("actionsLink").href = base + "/actions";
+      el("secretsLink").href = base + "/settings/secrets/actions";
+      el("workflowCode").value = guardLensWorkflow(settings);
+      el("installLink").hidden = true;
+    }
+  }
+  el("makeInvite").onclick = toolAction(async (pid) => {
+    const raw = secret("gli_"),
+      role = el("inviteLevel").value;
+    await updateTeam(pid, "invite", { role, digest: await digest(raw) });
+    reveal(
+      "inviteBox",
+      "inviteUrl",
+      "https://guardlens.ecak.dk/workspace/#join=" + raw,
+      pid,
+    );
+  });
+  el("createRead").onclick = toolAction(async (pid) => {
+    const label = el("keyLabel").value.trim();
+    if (!label) throw Error("Enter a key name.");
+    const raw = secret("glr_");
+    await updateTeam(pid, "key", { label, digest: await digest(raw) });
+    el("keyLabel").value = "";
+    reveal("readBox", "readValue", raw, pid);
+  });
+  for (const name of ["readValue", "inviteUrl"])
+    el(name).onclick = () => el(name).select();
+  el("leaveTeam").onclick = toolAction(async (pid) => {
+    if (
+      !confirm(
+        "Leave this project? You will need another invitation to rejoin.",
+      )
+    )
+      return;
+    await rpc("leave", {}, pid);
+    await loadProjects();
+  });
+  el("hour").replaceChildren(
+    ...Array.from(
+      { length: 24 },
+      (_, i) => new Option(String(i).padStart(2, "0") + ":17", i),
+    ),
+  );
+  el("day").replaceChildren(
+    ...[
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+    ].map((d, i) => new Option(d, i)),
+  );
+  el("cadence").onchange = () => {
+    el("dayLabel").hidden = el("cadence").value !== "weekly";
+    el("hourLabel").hidden = el("cadence").value === "manual";
+  };
+  async function github(repo, suffix = "") {
+    const response = await fetch(
+      "https://api.github.com/repos/" + repo + suffix,
+      { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" },
+    );
+    if (response.status === 404 && suffix) return null;
+    if (!response.ok)
+      throw Error(
+        "GitHub could not verify the public repository. Check the name or try later.",
+      );
+    return response.json();
+  }
+  async function checkWorkflow(pid) {
+    const repo = settings.repo;
+    const meta = await github(repo);
+    if (
+      meta.private !== false ||
+      meta.archived ||
+      meta.full_name.toLowerCase() !== repo.toLowerCase()
+    )
+      throw Error("Use an active public repository.");
+    const path = ".github/workflows/guardlens.yml";
+    const existing = await github(repo, "/contents/" + path);
+    if (selected() !== pid) return;
+    const link = el("installLink");
+    const branch = encodeURIComponent(meta.default_branch);
+    const base = "https://github.com/" + repo;
+    const yaml = el("workflowCode").value;
+    link.hidden = false;
+    if (!existing) {
+      link.href =
+        base +
+        "/new/" +
+        branch +
+        "?" +
+        new URLSearchParams({ filename: path, value: yaml });
+      link.textContent = "Create workflow";
+      el("workflowState").textContent =
+        "Not installed. Commit the generated file on GitHub to start.";
+      return;
+    }
+    link.textContent = "Edit workflow";
+    link.href = base + "/edit/" + branch + "/" + path;
+    const matches =
+      existing.content && atob(existing.content).trim() === yaml.trim();
+    el("workflowState").textContent = matches
+      ? "Installed · checking runs…"
+      : "Different workflow on GitHub. Copy YAML and review the changes in the editor.";
+    const runs = await github(
+      repo,
+      "/actions/workflows/guardlens.yml/runs?per_page=1",
+    );
+    if (selected() !== pid) return;
+    const latest = runs?.workflow_runs?.[0];
+    el("actionsLink").href = base + "/actions/workflows/guardlens.yml";
+    if (matches)
+      el("workflowState").textContent =
+        "Installed · " +
+        settings.cadence +
+        " · " +
+        (latest
+          ? (latest.conclusion || latest.status) +
+            " · " +
+            date(latest.created_at)
+          : "no runs yet");
+  }
+  el("saveRepo").onclick = toolAction(async (pid) => {
+    const repo = el("repo")
+      .value.trim()
+      .replace(/^https:\/\/github\.com\//, "")
+      .replace(/\/$/, "");
+    if (!/^[a-zA-Z0-9-]{1,39}\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99}$/.test(repo))
+      throw Error("Enter owner/repository.");
+    if (settings && settings.repo.toLowerCase() !== repo.toLowerCase())
+      throw Error(
+        "Disconnect the previous repository first to revoke its upload key.",
+      );
+    const args = {
+      repo,
+      cadence: el("cadence").value,
+      hour: Number(el("hour").value),
+      day: Number(el("day").value),
+    };
+    const meta = await github(repo);
+    if (
+      meta.private !== false ||
+      meta.archived ||
+      meta.full_name.toLowerCase() !== repo.toLowerCase()
+    )
+      throw Error("Use an active public repository.");
+    await updateTeam(pid, "link", args);
+    await checkWorkflow(pid);
+  });
+  el("checkWorkflow").onclick = toolAction(checkWorkflow);
+  el("copyYaml").onclick = toolAction(async () => {
+    try {
+      await navigator.clipboard.writeText(el("workflowCode").value);
+      toolStatus("Workflow copied.");
+    } catch {
+      el("workflowCode").select();
+      toolStatus("Copy the selected workflow.");
+    }
+  });
+  el("disconnectRepo").onclick = toolAction(async (pid) => {
+    if (
+      confirm(
+        "Disconnect and revoke the upload key? Remove the workflow separately on GitHub.",
+      )
+    )
+      await updateTeam(pid, "unlink", {});
+  });
   async function loadRuns() {
     wipeKey();
     const id = selected();
+    el("projectTools").hidden = el("saveControls").hidden = true;
+    toolStatus("");
+    if (!id) return;
     el("runsList").replaceChildren();
     el("timeline").replaceChildren();
     el("historyNote").textContent = "Loading…";
+    const info = await rpc("info", {}, id);
+    if (id !== selected()) return;
+    showTools(info);
     const pending = sessionStorage.getItem("pending-run");
     if (pending) {
       const { hash, source } = JSON.parse(pending);
@@ -125,6 +511,7 @@ window.startWorkspace = async (root) => {
       link.href = "/report/#" + hash;
       const line = node("div", "", "resultRow");
       const remove = node("button", "Remove");
+      remove.hidden = !["admin", "owner"].includes(access);
       remove.onclick = action(async () => {
         if (
           !confirm(
@@ -232,7 +619,9 @@ window.startWorkspace = async (root) => {
         throw Error();
       if (run.gate_failures?.length && !run.blockers?.length) {
         cancel();
-        status("This run was blocked by a custom gate. Numeric snapshots cannot retain that result.");
+        status(
+          "This run was blocked by a custom gate. Numeric snapshots cannot retain that result.",
+        );
         return;
       }
       preview(encode(run), "Import");
@@ -314,6 +703,8 @@ window.startWorkspace = async (root) => {
   const hash = location.hash;
   if (location.search || hash) history.replaceState(null, "", "/workspace/");
   try {
+    if (/^#join=gli_[0-9a-f]{64}$/.test(hash))
+      sessionStorage.setItem("team-invite", hash.slice(6));
     if (hash.startsWith("#save=")) {
       unpack(hash.slice(6));
       sessionStorage.setItem(
@@ -327,15 +718,32 @@ window.startWorkspace = async (root) => {
     const session = check(await client.auth.getSession()).session;
     if (!session) {
       status(
-        sessionStorage.getItem("pending-run")
-          ? "Sign in to choose where to save this result."
-          : "",
+        sessionStorage.getItem("team-invite")
+          ? "Sign in to accept your project invitation."
+          : sessionStorage.getItem("pending-run")
+            ? "Sign in to choose where to save this result."
+            : "",
       );
       return;
     }
     check(await client.auth.getUser());
     el("signPanel").hidden = true;
     el("privateDesk").hidden = false;
+    el("joinBox").hidden = !sessionStorage.getItem("team-invite");
+    el("declineInvite").onclick = () => {
+      sessionStorage.removeItem("team-invite");
+      el("joinBox").hidden = true;
+    };
+    el("acceptInvite").onclick = action(async () => {
+      const pid = await rpc(
+        "join",
+        { token: sessionStorage.getItem("team-invite") },
+        null,
+      );
+      sessionStorage.removeItem("team-invite");
+      el("joinBox").hidden = true;
+      await loadProjects(pid);
+    });
     status("");
     await loadProjects();
   } catch {

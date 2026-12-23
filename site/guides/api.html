@@ -1,0 +1,38 @@
+<h1>Read and upload results.</h1>
+<p>Open <a href="/workspace/">Workspace</a> and choose <strong>API keys and usage</strong> as project owner. Create a read key for each client, up to five. Copy it once and store it as <code>GUARDLENS_READ_KEY</code>. Revoke unused keys individually.</p>
+<h2>Read history</h2>
+<p>Send a JSON POST to <code>/rest/v1/rpc/history_v1</code>. The public <code>apikey</code> header identifies GuardLens. The secret <code>token</code> in the body grants read access to one project. Keep it out of URLs, logs and client bundles. Set <code>amount</code> to 1–20 results. The default is 10.</p>
+<pre data-language="Shell"><code>python -c 'import json, os; print(json.dumps(dict(token=os.environ["GUARDLENS_READ_KEY"], amount=5)))' | \
+curl -fsS https://jdmumquqtsbwmczmagrh.supabase.co/rest/v1/rpc/history_v1 \
+  -H 'apikey: sb_publishable_mQJzx5lVF06Op4i5Zuitiw_E0yhV-QC' \
+  -H 'Content-Type: application/json' --data-binary @-</code></pre>
+<h2>Try a request</h2>
+<p>This sends one read request directly to GuardLens on Supabase. It counts toward the project quota. Your key clears when you submit.</p>
+<div id="apiExample"></div>
+<h2>Use Python</h2>
+<pre data-language="Python"><code>import os
+import httpx
+
+response = httpx.post(
+    "https://jdmumquqtsbwmczmagrh.supabase.co/rest/v1/rpc/history_v1",
+    headers={"apikey": "sb_publishable_mQJzx5lVF06Op4i5Zuitiw_E0yhV-QC"},
+    json={"token": os.environ["GUARDLENS_READ_KEY"], "amount": 5},
+    timeout=10,
+)
+response.raise_for_status()
+for run in response.json():
+    print(run["saved_at"], run["source"], run["snapshot"])</code></pre>
+<h2>Interpret a result</h2>
+<p>Results arrive newest first. An empty project returns <code>[]</code>. Each row contains an ID, save time, source and numeric snapshot. The project keeps the latest 100 summaries.</p>
+<pre data-language="JSON"><code>[{
+  "id": "fc5da3d2-70e6-404b-961c-a00b0d7b8ff1",
+  "saved_at": "2026-01-02T09:17:00+00:00",
+  "source": "CI",
+  "snapshot": [1, 1767345420000, "af103fce087a", [[1, "04"]]]
+}]</code></pre>
+<p>Snapshot fields are format version, evaluation time in Unix milliseconds, a random identifier and category groups. Group 1 is Tool access. Here <code>0</code> passed and <code>4</code> failed a critical check. Each hexadecimal digit encodes pass (0), failure (1) or error (2), plus 3 for critical and 6 for regression.</p>
+<h2>Upload a summary</h2>
+<p>Generate a separate write-only key and store it as <code>GUARDLENS_UPLOAD_TOKEN</code>. Rotating it replaces the previous upload key. The CLI sends <code>token</code> and <code>payload</code> (the snapshot array above) as JSON to <code>/rest/v1/rpc/submit_run</code> with the same public header. A successful upload has no result body.</p>
+<pre data-language="Shell"><code>guardlens suite.json --replay replies.json --sync</code></pre>
+<h2>Limits and errors</h2>
+<p>Reads and uploads each allow 30 successful requests per minute and 500 per UTC day per project, shared across keys. Check usage in Workspace. On HTTP 429 wait for the next window. For history requests, 401 means an invalid or revoked key and 400 means an invalid request. Check the key type before retrying.</p>

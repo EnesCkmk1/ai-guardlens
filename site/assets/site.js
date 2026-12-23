@@ -36,7 +36,83 @@ document.addEventListener("click", (event) => {
 });
 header.classList.add("menu-ready");
 menu.hidden = false;
+function initApi(panel) {
+  panel.innerHTML = `<label>Read key<input type="password" placeholder="glr_…" autocomplete="off" spellcheck="false"></label>
+ <label>Results<input type="number" min="1" max="20" value="5"></label>
+ <button type="button" class="btn primary">Run request</button><button type="button" class="btn">Clear</button>
+ <output role="status"></output><pre hidden></pre>`;
+  const [key, count] = panel.querySelectorAll("input");
+  const [run, clear] = panel.querySelectorAll("button");
+  const output = panel.querySelector("output"),
+    result = panel.querySelector("pre");
+  let request;
+  function reset() {
+    request?.abort();
+    run.disabled = false;
+    result.hidden = true;
+    result.textContent = output.textContent = key.value = "";
+  }
+  clear.onclick = reset;
+  window.addEventListener("pagehide", reset);
+  $("content").addEventListener("leave", reset);
+  run.onclick = async () => {
+    const token = key.value.trim(),
+      amount = count.valueAsNumber;
+    reset();
+    if (
+      !/^glr_[0-9a-f]{64}$/.test(token) ||
+      !Number.isInteger(amount) ||
+      amount < 1 ||
+      amount > 20
+    ) {
+      output.textContent = "Enter a read key and choose 1 to 20 results.";
+      return;
+    }
+    run.disabled = true;
+    output.textContent = "Reading history…";
+    request = new AbortController();
+    const { signal } = request;
+    try {
+      const response = await fetch(
+        "https://jdmumquqtsbwmczmagrh.supabase.co/rest/v1/rpc/history_v1",
+        {
+          method: "POST",
+          headers: {
+            apikey: "sb_publishable_mQJzx5lVF06Op4i5Zuitiw_E0yhV-QC",
+            "Content-Type": "application/json",
+          },
+          credentials: "omit",
+          redirect: "error",
+          referrerPolicy: "no-referrer",
+          cache: "no-store",
+          signal,
+          body: JSON.stringify({ token, amount }),
+        },
+      );
+      const data = response.ok ? await response.json() : null;
+      if (signal.aborted) return;
+      output.textContent = response.ok
+        ? data.length + " results"
+        : response.status === 401
+          ? "Invalid or revoked read key."
+          : response.status === 429
+            ? "Project limit reached. Try again after the window resets."
+            : "Request failed (HTTP " + response.status + ").";
+      if (response.ok) {
+        result.textContent = JSON.stringify(data, null, 2);
+        result.hidden = false;
+      }
+    } catch {
+      if (!signal.aborted)
+        output.textContent = "Could not reach GuardLens. Try again.";
+    } finally {
+      if (!signal.aborted) run.disabled = false;
+    }
+  };
+}
+
 function initGuide() {
+  if ($("apiExample")) initApi($("apiExample"));
   for (const button of all("[data-copy-setup]")) {
     const original = [...button.childNodes];
     button.setAttribute("aria-live", "polite");

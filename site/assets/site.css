@@ -1543,3 +1543,38 @@ html {
     gap: 0;
   }
 }
+#apiExample {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+#apiExample label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+#apiExample label:first-child {
+  flex: 1 1 190px;
+}
+#apiExample input {
+  padding: 11px 12px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  background: var(--well);
+  color: var(--ink);
+  font: 16px var(--mono);
+  min-width: 0;
+}
+#apiExample output,
+#apiExample pre {
+  width: 100%;
+  margin: 0;
+  max-height: 24rem;
+  overflow: auto;
+}

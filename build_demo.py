@@ -96,6 +96,7 @@ GUIDES = {
     ],
     "Track and share": [
         ("workspace", "Workspace", "history"),
+        ("api", "API reference", "sdk"),
         ("integrations", "Dashboard and CI", "integration"),
         ("release", "Release gates", "branch"),
         ("sharing", "Reports and badges", "export"),

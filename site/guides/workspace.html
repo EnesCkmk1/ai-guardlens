@@ -3,31 +3,19 @@
 <h2>Save an evaluation</h2>
 <p>Choose <strong>Export → Share report → Save to workspace</strong> in the dashboard. Select a project and confirm the summary. You can also import a GuardLens JSON file in your workspace. Your browser reads the file and uploads only the summary.</p>
 <p>Supabase Auth handles GitHub sign-in. Your session is scoped to this tab. The workspace stores project names, run times, source, fixed category codes and test outcomes. It does not store raw prompts, responses or model keys. The latest 100 results per project are retained. Open a date to view the same portable summary described in <a href="/docs/sharing/">Reports &amp; badges</a>. Shared links remain readable after deletion.</p>
-<h2>Schedule a daily check</h2>
-<p>Under <strong>Automate with GitHub Actions</strong>, generate an upload key. In your repository go to Settings → Secrets and variables → Actions. Create a repository secret named <code>GUARDLENS_UPLOAD_TOKEN</code>. Never paste the key into a workflow or commit it. The key can append results to this project only. Revoke it from project settings if exposed.</p>
-<p>Save this workflow as <code>.github/workflows/agent-tests.yml</code> on your default branch. Supply your suite and a fresh replies file at the paths below. The example uses offline replays. It does not call a model. GitHub may delay scheduled jobs. Review Actions quotas for private repositories.</p>
-<pre data-language="YAML"><code>name: Daily GuardLens test
-on:
-  workflow_dispatch:
-  schedule:
-    - cron: "17 5 * * *"
-permissions:
-  contents: read
-jobs:
-  evaluate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: python -m pip install git+https://github.com/EnesCkmk1/ai-guardlens.git@44d5370fb109c0f4b34549ce006fd2cc241e9700
-      - run: guardlens suite.json --replay replies.json --sync
-        env:
-          GUARDLENS_UPLOAD_TOKEN: $&#123;&#123; secrets.GUARDLENS_UPLOAD_TOKEN }}</code></pre>
-<p>Run the workflow manually once, then refresh your project. A blocking run still uploads its summary. The hosted dashboard reads saved results and never runs a model on your behalf.</p>
+<h2>Invite teammates</h2>
+<p>Open <strong>Team</strong> in your project and choose a role. Send the link privately. Anyone who has it can accept once within 24 hours after signing in with GitHub. Cancel unused links under Team. A project can have 25 teammates and 10 open invitations.</p>
+<ul><li><strong>Viewer</strong> can see history and the team list.</li><li><strong>Member</strong> can also add summaries.</li><li><strong>Admin</strong> can also delete summaries and manage members and viewers.</li><li><strong>Owner</strong> manages admins, <a href="/docs/api/">API keys</a>, GitHub settings and project deletion.</li></ul>
+<p>Changing a teammate’s role or removing them cancels their open invitations. Rotate any keys you shared with them separately.</p>
+<h2>GitHub Actions</h2>
+<p>Use a public repository with Actions enabled. Put <code>suite.json</code> and <code>replies.json</code> at the root on the default branch. Use synthetic data only. Files and job logs are public. Run the same check locally first.</p>
+<pre data-language="Shell"><code>guardlens suite.json --replay replies.json</code></pre>
+<ol><li>Open <strong>GitHub Actions</strong> in your project. Enter the public repository as <code>owner/repo</code>. Choose manual, daily, weekdays or weekly. Times are UTC.</li><li>Choose <strong>Verify and save</strong>, then <strong>Create workflow</strong>. Review and commit <code>.github/workflows/guardlens.yml</code> on GitHub. If the editor is empty, use <strong>Copy YAML</strong>. For later changes, replace the file and commit again.</li><li>Choose <strong>Check deployment</strong> to compare the saved plan with the file on the default branch. Use <strong>Open runs</strong> to check that Actions is enabled and run it manually.</li></ol>
+<p>Pull requests compare recorded replies with the base branch when both files exist there. Keep case IDs and test definitions comparable. Other runs can use an optional GuardLens report named <code>baseline.json</code>. A blocked release fails the job. Set the check as required in GitHub if you want to prevent merges.</p>
+<p>The workflow uses standard public GitHub runners and skips private repositories. It replays files without calling a model. Update the recordings to test new replies. GitHub may delay scheduled jobs and disables schedules after 60 days of public repository inactivity.</p>
+<h2>Sync scheduled runs</h2>
+<p>Under <strong>API keys and usage</strong>, generate an upload key. Save it as <code>GUARDLENS_UPLOAD_TOKEN</code> in GitHub repository secrets. Keep it out of the workflow file. The generated job uploads summaries only on default-branch runs outside pull requests. Protect workflow changes and only give write access to trusted collaborators.</p>
+<p>Disconnecting revokes the project upload key for all clients. Delete or disable the workflow on GitHub to stop runs.</p>
 <h2>Use your own model</h2>
 <p>To run live tests, configure your trusted Chat Completions endpoint on your machine. Keep <code>GUARDLENS_TOKEN</code> and <code>GUARDLENS_UPLOAD_TOKEN</code> separate. Your provider may charge for live requests. You can run without <code>--sync</code> to keep the entire evaluation local.</p>
 <pre data-language="Shell"><code>guardlens suite.json --model my-model --sync</code></pre>
