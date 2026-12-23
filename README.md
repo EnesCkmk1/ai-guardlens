@@ -266,3 +266,9 @@ python -m unittest discover -s tests -v
 ```
 
 [guardlens.py](guardlens.py) owns evaluation and gate decisions. [app.py](app.py) exposes the local API and serves the [dashboard](web/). The frontend needs no build step.
+
+## Project information
+
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Release guide](docs/publishing.md)
+
+GuardLens is distributed under the [MIT License](LICENSE). Bundled third-party fonts, icons and libraries retain their own licenses.

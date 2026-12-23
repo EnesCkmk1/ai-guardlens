@@ -1,0 +1,12 @@
+# Changelog
+
+## Unreleased
+
+- Added MIT licensing, contribution and security reporting instructions, and weekly dependency checks.
+
+## [1.2.0](https://github.com/EnesCkmk1/ai-guardlens/releases/tag/v1.2.0) · 2026-12-23
+
+- Published the Python CLI and library on [PyPI](https://pypi.org/project/ai-guardlens/1.2.0/) and the TypeScript SDK on [npm](https://www.npmjs.com/package/ai-guardlens/v/1.2.0).
+- Added Python adapters for LangChain and the OpenAI Agents SDK.
+- Added a GitHub Action for recorded replies, baseline comparisons and release gates.
+- Included seven replay packs and a tool permissions subset. See the [integration guide](https://guardlens.ecak.dk/docs/sdk/).

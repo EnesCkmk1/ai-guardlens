@@ -8,3 +8,12 @@
 ## Registry access
 
 PyPI uses GitHub OIDC for `EnesCkmk1/ai-guardlens`, workflow `publish.yml`, with no environment. For npm, the package owner can open [package settings](https://www.npmjs.com/package/ai-guardlens) and add a trusted GitHub Actions publisher with owner `EnesCkmk1`, repository `ai-guardlens`, workflow `publish.yml`, no environment and permission to publish. The workflow runs on manual dispatch and uses short-lived credentials. Configure it immediately before the next release because unused configurations expire. Keep account tokens out of the repository.
+
+Before the next npm release, sign in as the package maintainer and use a current npm CLI with 2FA. Run the first command once to authorize the workflow and the second to verify it.
+
+```sh
+npm trust github ai-guardlens --file publish.yml --repo EnesCkmk1/ai-guardlens --allow-publish
+npm trust list ai-guardlens
+```
+
+Review repository write access before enabling this trust. The workflow can publish publicly from main. Do not republish an existing version.
