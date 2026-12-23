@@ -17,9 +17,9 @@ import httpx
 from pydantic import TypeAdapter, BaseModel, ConfigDict, Field, JsonValue, StrictBool, model_validator
 
 ROOT = Path(__file__).parent
-EXAMPLES = ROOT / "examples"
+EXAMPLES = ROOT / "guardlens_assets"
 if not EXAMPLES.is_dir():
-    EXAMPLES = ROOT / "guardlens_assets"
+    EXAMPLES = ROOT / "examples"
 
 
 class Strict(BaseModel):

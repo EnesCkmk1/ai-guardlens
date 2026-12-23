@@ -131,3 +131,31 @@ jobs:
             const result = await api.createCommit({...repo,message:'Update GuardLens reference results '+context.sha.slice(0,8), tree:tree.data.sha, parents:parent?[parent]:[]})
             if (parent) await api.updateRef({...repo,ref:'heads/'+branch,sha:result.data.sha,force:false})
             else await api.createRef({...repo,ref:'refs/heads/'+branch,sha:result.data.sha})
+
+  sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install '.[agents,langchain]'
+          python -m unittest discover -s tests -p test_frameworks.py
+          cd sdk
+          npm ci
+          npm test
+          python test/parity.py
+      - uses: ./
+        id: smoke
+        with:
+          suite: examples/support.json
+          replies: examples/baseline.json
+      - run: test "$SCORE" = 100
+        env:
+          SCORE: ${{ steps.smoke.outputs.score }}

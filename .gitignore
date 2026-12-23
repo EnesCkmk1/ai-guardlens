@@ -7,3 +7,8 @@ reports/
 dist/
 build/
 *.egg-info/
+
+sdk/node_modules/
+sdk/lib/
+sdk/src/packs.ts
+sdk/*.tgz

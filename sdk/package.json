@@ -1,0 +1,42 @@
+{
+  "name": "ai-guardlens",
+  "version": "1.2.0",
+  "description": "Test AI agent replies and tool calls against GuardLens policies in Node.js",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    }
+  },
+  "files": [
+    "lib",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EnesCkmk1/ai-guardlens.git",
+    "directory": "sdk"
+  },
+  "homepage": "https://guardlens.ecak.dk/docs/sdk/",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node generate.mjs && tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "^22.0.0"
+  }
+}

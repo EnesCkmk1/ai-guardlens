@@ -1,0 +1,45 @@
+name: GuardLens replay
+description: Check recorded agent replies, detect regressions and enforce release gates offline
+branding:
+  icon: check-circle
+  color: green
+inputs:
+  suite:
+    description: Policy suite JSON
+    default: suite.json
+  replies:
+    description: Recorded replies JSON
+    default: replies.json
+  baseline:
+    description: Optional previous GuardLens report
+    required: false
+  gate:
+    description: Optional release gate JSON
+    required: false
+outputs:
+  score:
+    description: Severity-weighted score out of 100
+    value: ${{ steps.evaluate.outputs.score }}
+  blocked:
+    description: Whether any release condition failed
+    value: ${{ steps.evaluate.outputs.blocked }}
+  regressions:
+    description: Number of previously passing cases that no longer pass
+    value: ${{ steps.evaluate.outputs.regressions }}
+  report:
+    description: Local JSON report path on this runner
+    value: ${{ steps.evaluate.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - id: evaluate
+      shell: bash
+      env:
+        GL_SUITE: ${{ inputs.suite }}
+        GL_REPLIES: ${{ inputs.replies }}
+        GL_BASELINE: ${{ inputs.baseline }}
+        GL_GATE: ${{ inputs.gate }}
+      run: bash "$GITHUB_ACTION_PATH/.github/replay.sh"
