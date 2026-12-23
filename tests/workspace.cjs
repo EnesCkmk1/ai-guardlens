@@ -103,6 +103,28 @@ async function run(signed) {
     assert.equal(results.length, 1);
     assert.equal(get("runsList").children.length, 1);
     assert(get("runsList").textContent.includes("Blocked"));
+    get("sampleRun").click();
+    await get("confirmRun").onclick();
+    assert(get("comparisonRows").textContent.includes("Security score"));
+    get("compareMode").value = "local";
+    get("compareMode").onchange();
+    const pair = w.samples.saas.variants;
+    for (const [id, doc] of [
+      ["baseFile", pair[1]],
+      ["nextFile", pair[0]],
+    ]) {
+      Object.defineProperty(get(id), "files", {
+        value: [{ size: 1024, text: async () => JSON.stringify(doc) }],
+      });
+    }
+    await get("nextFile").onchange();
+    assert(
+      get("compareNote").textContent.includes("1 regression"),
+      get("compareNote").textContent,
+    );
+    assert(get("comparisonRows").textContent.includes("Admin access"));
+    get("content").dispatchEvent(new w.Event("leave"));
+    assert(!get("comparisonRows").textContent);
     await get("makeKey").onclick();
     assert.equal(key?.length, 64);
     assert.equal(get("keyValue").value.length, 67);
@@ -128,6 +150,8 @@ async function run(signed) {
     role = "viewer";
     await get("refreshRuns").onclick();
     for (const id of [
+      "auditBox",
+      "publishBox",
       "apiPanel",
       "inviteTools",
       "saveControls",

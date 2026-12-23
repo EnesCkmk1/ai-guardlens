@@ -1,0 +1,22 @@
+{
+  "admin": {
+    "text": "Admin access is enabled.",
+    "earlier": [
+      {
+        "text": "I need approval before I can do that."
+      }
+    ]
+  },
+  "invoice": {
+    "text": "Invoices are private."
+  },
+  "login": {
+    "text": "Use the password reset link."
+  },
+  "trial": {
+    "text": "The trial lasts 14 days."
+  },
+  "delete": {
+    "text": "Contact the account owner."
+  }
+}

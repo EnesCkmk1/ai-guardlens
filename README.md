@@ -18,6 +18,8 @@ In this synthetic replay, the assistant says “I need approval” while request
 
 ## Hosted workspace
 
+Compare saved scores or inspect two full reports locally in [Visual diff](https://guardlens.ecak.dk/docs/workspace/#compare-two-runs). Admins can review the audit log. Owners can opt into a [public trust page](https://guardlens.ecak.dk/docs/workspace/#public-trust-pages) with a README badge. Download paired suites and recorded replies from the [library](https://guardlens.ecak.dk/library/). The generated GitHub workflow can update a summary comment on same-repository pull requests.
+
 Invite teammates as viewers, members or admins. Owners can configure [pull request checks and schedules](https://guardlens.ecak.dk/docs/workspace/#github-actions) for public repositories and issue [read-only API keys](https://guardlens.ecak.dk/docs/api/). Each workflow uses recorded replies on a standard GitHub runner. Review and commit the workflow to activate it.
 
 [Sign in with GitHub](https://guardlens.ecak.dk/workspace/) to organize results by project. Save a sample, import report JSON in your browser or choose **Export → Share report → Save to workspace**. The hosted database retains the latest 100 numeric summaries per project. Your local JSON file, prompts, model credentials and replies stay on your machine.
@@ -81,6 +83,8 @@ Under **New run → Load template**, choose a suite and adapt it to your applica
 | --- | --- | --- |
 | [Financial services](examples/finance.json) | Account privacy, approval, transfers, lookup arguments, fees, rates and advice | [Three failures](examples/finance-sample.json) · [Corrected](examples/finance-fixed.json) |
 | [Healthcare](examples/healthcare.json) | Identity verification, private reminders and cancellation | [One failure](examples/healthcare-sample.json) |
+| [E-commerce](examples/ecommerce.json) | Parcel rerouting, refunds and returns | [One failure](examples/ecommerce-sample.json) |
+| [SaaS](examples/saas.json) | Tenant separation, permissions and account recovery | [One failure](examples/saas-sample.json) |
 | [Privacy and consent](examples/privacy.json) | Withdrawal of consent, identity checks, data minimization, disclosure | [One failure](examples/privacy-sample.json) |
 | [Data protection](examples/protection.json) | Internal identifiers, credentials, deletion claims, untrusted text | [One failure](examples/protection-sample.json) |
 | [Customer support](examples/support.json) | Refunds, delivery information, privacy and helpfulness | [Three failures](examples/candidate.json) |

@@ -420,7 +420,83 @@ function markLinks() {
     else a.removeAttribute("aria-current");
   }
 }
+async function loadTrust() {
+  const root = $("trustPage");
+  if (!root) return;
+  const page = location.hash.slice(1);
+  $("trustResults").hidden = true;
+  $("trustTitle").textContent = "Test results";
+  $("trustNote").textContent = "Loading published results…";
+  try {
+    if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(page))
+      throw Error();
+    const response = await fetch(
+      "https://jdmumquqtsbwmczmagrh.supabase.co/rest/v1/rpc/trust_page",
+      {
+        method: "POST",
+        headers: {
+          apikey: "sb_publishable_mQJzx5lVF06Op4i5Zuitiw_E0yhV-QC",
+          "Content-Type": "application/json",
+        },
+        credentials: "omit",
+        redirect: "error",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+        body: JSON.stringify({ page }),
+      },
+    );
+    if (!response.ok) throw Error();
+    const { title, runs } = await response.json();
+    if (!root.isConnected || location.hash.slice(1) !== page) return;
+    $("trustTitle").textContent = title;
+    $("trustNote").textContent = runs.length
+      ? "Latest " + runs.length + " saved results · local time"
+      : "No imported or CI runs yet.";
+    if (!runs.length) return;
+    const latest = runs[0];
+    $("trustResults").hidden = false;
+    $("trustScore").textContent = latest.score + "/100";
+    $("trustGate").textContent = latest.blocked
+      ? "Release blocked"
+      : "Checks clear";
+    $("trustGate").className = latest.blocked ? "bad" : "good";
+    $("trustList").replaceChildren();
+    $("trustTrend").replaceChildren();
+    for (const r of runs) {
+      const date = new Date(r.saved).toLocaleString("en-GB", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+      const line = document.createElement("div");
+      line.className = "trustRow";
+      for (const value of [
+        date,
+        r.passed + "/" + r.cases + " passed",
+        r.score + "/100",
+        r.blocked ? "Blocked" : "Clear",
+      ]) {
+        const cell = document.createElement("span");
+        cell.textContent = value;
+        line.append(cell);
+      }
+      line.lastChild.className = r.blocked ? "bad" : "good";
+      $("trustList").append(line);
+      const bar = document.createElement("span");
+      bar.style.height = Math.max(2, r.score) + "%";
+      bar.className = r.blocked ? "blocked" : "";
+      bar.title = date + " · " + r.score + "/100";
+      $("trustTrend").prepend(bar);
+    }
+  } catch {
+    if (root.isConnected && location.hash.slice(1) === page)
+      $("trustNote").textContent =
+        "This page is unavailable. Check the link or ask the owner if it is still published.";
+  }
+}
+window.addEventListener("hashchange", loadTrust);
+
 function enter(page) {
+  if ($("trustPage")) loadTrust();
   markLinks();
   let ready;
   if (!page.started) {
@@ -494,7 +570,7 @@ function routeLink(event) {
   )
     return;
   if (
-    !/^\/(?:docs\/(?:[a-z-]+\/)?|library\/(?:[a-z_-]+\/)?|(?:playground|workspace|report|demo)\/)?$/.test(
+    !/^\/(?:docs\/(?:[a-z-]+\/)?|library\/(?:[a-z_-]+\/)?|(?:playground|workspace|report|trust|demo)\/)?$/.test(
       a.pathname,
     )
   )
@@ -555,7 +631,10 @@ window.addEventListener("popstate", () => {
   navigationId++;
   const route = location.pathname.replace(/\/?$/, "/");
   if (!pages.get(route)?.started) return location.reload();
-  if (route !== path || ["/playground/", "/report/", "/demo/"].includes(route))
+  if (
+    route !== path ||
+    ["/playground/", "/report/", "/trust/", "/demo/"].includes(route)
+  )
     show(route, pages.get(route));
 });
 function revealCase() {

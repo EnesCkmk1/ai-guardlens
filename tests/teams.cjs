@@ -58,6 +58,8 @@ const { PGlite } = require("@electric-sql/pglite"),
     ]);
   await role(1);
   await assert.rejects(insert());
+  await assert.rejects(rpc("activity"));
+  await assert.rejects(rpc("publish", { title: "Hidden" }));
   await role(2);
   await insert();
   await role(1);
@@ -91,6 +93,41 @@ const { PGlite } = require("@electric-sql/pglite"),
   for (let j = 1; j < 30; j++) await get(read);
   await assert.rejects(get(read), (e) => e.code === "PT429");
   await role(0);
+  await rpc("publish", { title: "Public demo" });
+  await db.query(
+    "insert into evaluations(project_id,snapshot,source) values($1,$2,'Sample'),($1,$3,'Import')",
+    [
+      pid,
+      data.replace("000000000000", "000000000002"),
+      data.replace("000000000000", "000000000003").replace('"0"', '"034"'),
+    ],
+  );
+  const page = (await rpc("info")).publication.handle;
+  const view = async () =>
+    (await db.query("select public.trust_page($1) as page", [page])).rows[0]
+      .page;
+  await db.exec("reset role;set role anon");
+  const published = await view();
+  assert.equal(published.runs.length, 3);
+  assert.equal(published.runs[0].score, 57);
+  assert.equal(published.runs[0].blocked, true);
+  assert(!JSON.stringify(published).includes(pid));
+  await assert.rejects(db.query("select * from private.activity"));
+  await role(3);
+  await assert.rejects(rpc("unpublish"));
+  await role(0);
+  await rpc("unpublish");
+  assert.equal(await view(), null);
+  await db.query("delete from evaluations");
+  const events = await rpc("activity");
+  for (const name of [
+    "Removed run",
+    "Changed role",
+    "Published trust page",
+    "Issued upload key",
+  ])
+    assert(events.some((e) => e.event === name));
+  assert(!JSON.stringify(events).includes(hash(read)));
   const info = await rpc("info");
   assert.equal(info.keys[0].calls, 30);
   assert.equal(info.usage.read, 30);

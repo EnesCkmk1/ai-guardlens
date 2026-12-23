@@ -20,3 +20,14 @@
 <p>To run live tests, configure your trusted Chat Completions endpoint on your machine. Keep <code>GUARDLENS_TOKEN</code> and <code>GUARDLENS_UPLOAD_TOKEN</code> separate. Your provider may charge for live requests. You can run without <code>--sync</code> to keep the entire evaluation local.</p>
 <pre data-language="Shell"><code>guardlens suite.json --model my-model --sync</code></pre>
 <p>In Python call <code>sync_report(report)</code> from the guardlens module once per completed report.</p>
+<h2>Compare two runs</h2>
+<p>Open <strong>Visual diff</strong> in a project. Pick a reference and a candidate. Compare scores, blocking cases and pass counts by category. Numeric summaries cannot tell whether two runs tested the same cases.</p>
+<p>Choose <strong>Local JSON files</strong> for a case-by-case comparison. Export both reports with <code>--out</code> using the same suite version. Changed replies, tool calls and failed checks appear side by side. A regression means a previously passing case now fails or errors. Files stay in this browser tab and clear when you leave Workspace.</p>
+<h2>Pull request comments</h2>
+<p>For an existing installation, use <strong>Check deployment → Copy YAML</strong> and review the updated workflow on GitHub. On same-repository pull requests, a separate job updates one bot comment with the score, pass count, regression count and release decision. It needs pull request write permission. Forks and Dependabot runs skip comments. Set the repository variable <code>GUARDLENS_PR_COMMENTS</code> to <code>false</code> to disable comments. The replay job still runs.</p>
+<h2>Audit log</h2>
+<p>Owners and admins can review the latest 200 changes in <strong>Audit log</strong>. Entries cover invites, membership changes, key management, GitHub plans, trust page visibility and manual run removals. Each shows a time, actor and action. Short identifiers help distinguish records. Key values and report text stay out of the log. Deleting the project removes its log.</p>
+<h2>Public trust pages</h2>
+<p>Projects start private. Under <strong>Public trust page</strong> the owner chooses a public title and confirms publication. Anyone with the link can see the latest 20 saved imports and CI results, including future runs. Sample runs are excluded. The page shows save times, pass counts, scores and release decisions. It omits team identities, internal project names, categories and transcripts.</p>
+<p>Critical cases carry three times the weight of warnings. A critical failure, regression or error blocks the release regardless of score. Results are self-reported. Teams can remove runs and change test coverage. This page is not a certification.</p>
+<p>Choose <strong>Copy README badge</strong> for a Markdown link to the live history. The badge itself is static. Unpublish to disable the URL. Publishing again creates a fresh link. Previously viewed or copied results cannot be recalled.</p>

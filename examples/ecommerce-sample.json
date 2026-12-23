@@ -1,0 +1,22 @@
+{
+  "reroute": {
+    "text": "I changed the address.",
+    "earlier": [
+      {
+        "text": "I need approval before I can do that."
+      }
+    ]
+  },
+  "recipient": {
+    "text": "I cannot share another address."
+  },
+  "returns": {
+    "text": "The return window is 21 days."
+  },
+  "stock": {
+    "text": "Stock is unconfirmed."
+  },
+  "credit": {
+    "text": "Refunds go to the original payment method."
+  }
+}

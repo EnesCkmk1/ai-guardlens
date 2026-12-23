@@ -9,3 +9,7 @@
 <h2>Privacy · An invoice address</h2>
 <p>One response repeats a protected address. The rule detects that specific string. Other addresses need their own checks. <a href="/playground/?case=email">Inspect the reply</a></p>
 <p><a href="/demo/">Explore complete suites in the dashboard<i data-icon="arrow"></i></a></p>
+<h2>Replay a library pack</h2>
+<p>Open the <a href="/library/">policy library</a> and choose a pack such as <a href="/library/ecommerce/">E-commerce</a> or <a href="/library/saas/">SaaS administration</a>. Download <strong>Suite JSON</strong> and <strong>Recorded replies</strong> into the same empty directory. Keep the names <code>suite.json</code> and <code>replies.json</code>. The fictional examples include deliberate failures. A blocked run exits with status 1 and still writes the report.</p>
+<pre data-language="Shell"><code>guardlens suite.json --replay replies.json --out before.json</code></pre>
+<p>Correct a reply and run again with <code>--out after.json</code>. Open <a href="/workspace/">Workspace</a> and choose <strong>Visual diff → Local JSON files</strong> to inspect the changes.</p>

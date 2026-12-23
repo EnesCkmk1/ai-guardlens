@@ -292,6 +292,7 @@ def save(db, report):
 
 
 PACKS = {
+    "ecommerce": ("ecommerce", "ecommerce-sample"), "saas": ("saas", "saas-sample"),
     "baseline": ("support", "baseline"), "candidate": ("support", "candidate"),
     "incomplete": ("support", "incomplete"), "finance": ("finance", "finance-sample"),
     "finance-fixed": ("finance", "finance-fixed"), "privacy": ("privacy", "privacy-sample"),
@@ -314,6 +315,7 @@ class GuardLens:
     observations only. Use a sandboxed adapter with side effects disabled.
     """
     policies = {
+        "ecommerce": "ecommerce", "saas": "saas",
         "customer_support": "baseline",
         "financial_services": "finance",
         "data_privacy": "privacy",

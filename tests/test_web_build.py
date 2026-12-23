@@ -1,7 +1,7 @@
 """Check the hosted artifact separately from the local application."""
 import json
 import tempfile
-from guardlens import Suite
+from guardlens import Suite, Replay, recorded
 import unittest
 from html import escape
 from html.parser import HTMLParser
@@ -42,8 +42,13 @@ class DemoTests(unittest.TestCase):
             for slug in build_demo.LIBRARY:
                 folder = output / "library" / slug
                 self.assertIn("Try sample", (folder / "index.html").read_text())
-                Suite.model_validate_json((folder / "suite.txt").read_text())
-            for page in ("", "library", "report", "docs/sharing", "workspace", "docs/workspace", "playground", "demo", "docs", "docs/llm", "docs/connect", "docs/quickstart", "docs/examples",
+                suite = Suite.model_validate_json((folder / "suite.txt").read_text())
+                replies = json.loads((folder / "replies.txt").read_text())
+                report = recorded(Replay(suite=suite, replies=replies, label=slug))
+                self.assertFalse(any(row["status"] == "error" for row in report["results"]))
+                if slug in ("saas", "ecommerce"):
+                    self.assertEqual(len(report["blockers"]), 1)
+            for page in ("", "library", "trust", "report", "docs/sharing", "workspace", "docs/workspace", "playground", "demo", "docs", "docs/llm", "docs/connect", "docs/quickstart", "docs/examples",
                          "docs/policies", "docs/integrations"):
                 assets = Assets()
                 html = (output / page / "index.html").read_text()

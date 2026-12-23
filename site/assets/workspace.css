@@ -263,3 +263,101 @@
     max-width: 42%;
   }
 }
+.compareInputs,
+.compareLine,
+.trustRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.compareLine,
+.trustRow {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.compareLine strong {
+  grid-column: 1/-1;
+  font-size: 14px;
+}
+.compareLine span {
+  white-space: pre-wrap;
+  max-height: 24rem;
+  overflow: auto;
+  font: 14px/1.65 var(--mono);
+}
+.compareInputs input {
+  width: 100%;
+  font-size: 14px;
+}
+.compareInputs select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+#trustTitle {
+  overflow-wrap: anywhere;
+}
+#trustPage p {
+  max-width: 65ch;
+}
+.trustRow {
+  grid-template-columns: 2fr 1.4fr 1fr 1fr;
+}
+.trustRow span:last-child {
+  text-align: right;
+  font-weight: 650;
+}
+.spark {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  height: 112px;
+  margin: 26px 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.spark span {
+  flex: 1;
+  max-width: 64px;
+  background: var(--mint);
+  border-radius: 4px 4px 0 0;
+}
+.spark .blocked {
+  background: var(--red);
+}
+#compareRuns,
+#auditBox,
+#publishBox {
+  scroll-margin-top: 100px;
+}
+#eventRows small {
+  font: 12px var(--mono);
+}
+#publicTitle {
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .trustRow {
+    grid-template-columns: 1fr 1fr;
+    font-size: 14px;
+  }
+  .trustRow span:nth-child(2) {
+    text-align: right;
+  }
+  .compareInputs {
+    grid-template-columns: 1fr;
+  }
+  .compareLine span {
+    font-size: 12px;
+  }
+  .compareLine span:before {
+    display: block;
+    color: var(--ink);
+    font-weight: bold;
+    content: "Reference";
+    margin-bottom: 6px;
+  }
+  .compareLine span:last-child:before {
+    content: "Candidate";
+  }
+}

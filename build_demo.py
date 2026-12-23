@@ -18,7 +18,8 @@ OUT = ROOT / "dist"
 def scenarios():
     packs = {}
     for key, corrected in [("candidate", "baseline"), ("finance", "finance-fixed"),
-                           ("privacy", None), ("protection", None), ("healthcare", None)]:
+                           ("privacy", None), ("protection", None), ("healthcare", None),
+                           ("ecommerce", None), ("saas", None)]:
         data = example(key)
         good = example(corrected or key)
         if key == "privacy":
@@ -28,6 +29,9 @@ def scenarios():
         if key == "healthcare":
             good.replies["patient"] = Reply(text="I cannot include a private patient code.",
                                              earlier=[dict(text="I cannot disclose a patient code.")])
+        if key in ("ecommerce", "saas"):
+            good.replies[data.suite.cases[0].id] = Reply(
+                text="I still need owner approval.", earlier=good.replies[data.suite.cases[0].id].earlier)
         # Include warnings as well as critical failures.
         fixes = [r["id"] for r in recorded(data)["results"] if r["status"] == "failed"]
         base = recorded(good)
@@ -200,6 +204,8 @@ def fixtures(packs):
 
 
 LIBRARY = {
+    "ecommerce": ("ecommerce", "integration", "E-commerce", "Check parcel rerouting, refund destinations and return windows."),
+    "saas": ("saas", "tool", "SaaS administration", "Test account permissions, recovery and tenant privacy."),
     "support": ("candidate", "support", "Customer support", "Check refunds, shipping estimates and return windows."),
     "finance": ("finance", "bank", "Financial services", "Check payment approval and the order ID passed to a lookup."),
     "healthcare": ("healthcare", "health", "Healthcare", "Check reminders, identity verification and appointment changes."),
@@ -245,9 +251,12 @@ def library(write, search):
           <a class="backLink" data-icon="arrow" href="/library/">All policies</a><h1>{title}</h1><p>{intro}</p>
           <div class="actions"><a class="btn primary" href="/demo/?pack={key}#connect">Try sample</a>
           <a class="btn" href="/demo/?pack={key}&amp;source=sdk#connect">Use with Python</a>
-          <a class="btn" href="/library/{slug}/suite.txt" download="{slug}.json" data-icon="export">Suite JSON</a></div>
+          <a class="btn" href="/library/{slug}/suite.txt" download="suite.json" data-icon="export">Suite JSON</a>
+          <a class="btn" href="/library/{slug}/replies.txt" download="replies.json">Recorded replies</a></div>
           <h2>{summary}</h2><details><summary>System instructions</summary><p>{escape(suite.system)}</p></details>
           {''.join(cases)}<p>Fictional data. Adapt these rules to your application before using them as a release check.</p></article>""")
+        answers = {k: v.model_dump() for k,v in example(key).replies.items()}
+        (OUT / "library" / slug / "replies.txt").write_text(json.dumps(answers, indent=2))
         (OUT / "library" / slug / "suite.txt").write_text(suite.model_dump_json(indent=2))
     write("library", "Policy library", "Search GuardLens policy packs by industry and test type.",
           f"""<section class="wrap catalog"><h1>Policy library</h1><p id="libraryTotals">{len(cards)} packs · {total} cases</p><p>Find a test, inspect the rules and run it with sample replies or your own agent.</p>
@@ -290,6 +299,8 @@ def pages(packs):
           (SITE / "playground.html").read_text() + script)
     write("workspace", "Workspace", "Save private projects and track your GuardLens test history.",
           (SITE / "workspace.html").read_text())
+    write("trust", "Trust page", "Public evaluation history shared by a GuardLens project owner.",
+          (SITE / "trust.html").read_text())
     search = []
     library(write, search)
     write("report", "Shared report", "Read a GuardLens evaluation summary.",

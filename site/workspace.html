@@ -24,6 +24,24 @@
   </div><section class="historyPanel"><div class="deskRow"><h2>Run history</h2><button id="refreshRuns" class="btn">Refresh</button></div><p id="historyNote"></p><div id="timeline"></div><div id="runsList"></div></section>
   <p id="teamStatus" role="status"></p>
   <div id="projectTools" hidden>
+  <details class="deskTools" id="compareRuns">
+   <summary>Visual diff <span>Compare two runs</span></summary>
+   <div class="actions"><label>Compare<select id="compareMode"><option value="saved">Saved summaries</option><option value="local">Local JSON files</option></select></label></div>
+   <div id="savedInputs" class="compareInputs"><label>Reference<select id="older"></select></label><label>Candidate<select id="newer"></select></label></div>
+   <div id="localInputs" class="compareInputs" hidden><label>Reference<input type="file" id="baseFile" accept=".json"></label><label>Candidate<input type="file" id="nextFile" accept=".json"></label></div>
+   <p id="compareNote" role="status"></p><div id="comparisonRows"></div>
+  </details>
+  <details class="deskTools" id="auditBox" hidden><summary>Audit log <span>Latest 200 events</span></summary>
+   <p>Project access, keys, publication and run removals. Short IDs identify affected records.</p>
+   <button id="loadEvents">Refresh events</button><div id="eventRows"></div></details>
+  <details class="deskTools" id="publishBox" hidden>
+   <summary>Public trust page <span id="visibility"></span></summary>
+   <div id="publishForm"><p>Anyone with the link can see your public title and the latest 20 imported and CI scores, pass counts, release decisions and save times, including future runs. Sample runs stay private.</p>
+   <div class="actions"><label>Public title<input id="publicTitle" maxlength="64" placeholder="Support assistant"></label><button id="publishPage">Publish page</button></div></div>
+   <div id="publicLink" hidden><div class="actions"><a target="_blank" rel="noopener" id="trustLink">Open trust page</a><button id="copyTrust">Copy link</button><button id="copyBadge">Copy README badge</button><button id="unpublishPage">Unpublish</button></div>
+   <p>Updates with your project. Unpublishing disables this link. Previously copied results may remain elsewhere.</p></div>
+  </details>
+
     <details class="deskTools">
       <summary>Team <span id="accessLabel"></span></summary>
       <p>Everyone on this project can see the last 100 summaries. Members can add results. Admins can also remove results and manage members and viewers.</p>
@@ -37,7 +55,7 @@
     </details>
     <details class="deskTools" id="automation">
       <summary>GitHub Actions <span id="repoName"></span></summary>
-      <p>Run offline checks on pull requests and on a schedule. Use a public repository with synthetic <code>suite.json</code> and <code>replies.json</code> at its root. Only public standard runners are supported.</p>
+      <p>Run offline checks on pull requests and on a schedule. Use a public repository with synthetic <code>suite.json</code> and <code>replies.json</code> at its root. Same-repository pull requests get a summary comment when permissions allow. Set the repository variable GUARDLENS_PR_COMMENTS to false to opt out.</p>
       <div id="repoSettings">
         <label>Public repository<input id="repo" placeholder="owner/repository" autocomplete="off"></label>
         <div class="actions">

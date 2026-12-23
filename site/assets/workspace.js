@@ -27,6 +27,8 @@ jobs:
   replay:
     if: github.event.repository.private == false
     runs-on: ubuntu-latest
+    outputs:
+      metrics: \${{ steps.evaluate.outputs.metrics }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +46,7 @@ jobs:
           python-version: "3.12"
       - run: python -I -m pip install git+https://github.com/EnesCkmk1/ai-guardlens.git@222c63ce610dca3c9fcba05db33c99b44a1cd64f
       - name: Evaluate recorded replies
+        id: evaluate
         env:
           GUARDLENS_UPLOAD_TOKEN: \${{ github.event_name != 'pull_request' && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch && secrets.GUARDLENS_UPLOAD_TOKEN || '' }}
         shell: bash
@@ -57,7 +60,54 @@ jobs:
             args+=(--baseline candidate/baseline.json)
           fi
           if [[ -n "$GUARDLENS_UPLOAD_TOKEN" ]]; then args+=(--sync); fi
-          guardlens candidate/suite.json --replay candidate/replies.json --summary "$GITHUB_STEP_SUMMARY" "\${args[@]}"
+          status=0
+          guardlens candidate/suite.json --replay candidate/replies.json --summary "$GITHUB_STEP_SUMMARY" "\${args[@]}" --out "$RUNNER_TEMP/candidate.json" || status=$?
+          if [[ "$status" -gt 1 ]]; then exit "$status"; fi
+          python -I - <<'PY'
+          import json, os
+          with open(os.path.join(os.environ['RUNNER_TEMP'], 'candidate.json')) as f:
+              report = json.load(f)
+          metrics = dict(score=report['security']['score'], passed=report['passed'],
+                         cases=len(report['results']), blocked=bool(report['blockers']),
+                         compared=bool(report['baseline']),
+                         regressions=sum(row['regression'] for row in report['results']))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              print('metrics=' + json.dumps(metrics), file=f)
+          PY
+          exit "$status"
+  comment:
+    needs: replay
+    if: >-
+      always() && github.event_name == 'pull_request' &&
+      github.event.repository.private == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' && needs.replay.outputs.metrics != '' &&
+      vars.GUARDLENS_PR_COMMENTS != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@v7
+        continue-on-error: true
+        env:
+          METRICS: \${{ needs.replay.outputs.metrics }}
+        with:
+          script: |
+            const {owner, repo} = context.repo
+            const issue_number = context.issue.number
+            const pr = await github.rest.pulls.get({owner, repo, pull_number: issue_number})
+            if (pr.data.head.sha !== context.payload.pull_request.head.sha) return
+            const m = JSON.parse(process.env.METRICS)
+            const marker = '<!-- guardlens-replay -->'
+            const change = m.compared ? m.regressions + ' regressions' : 'No baseline'
+            const body = [marker, '### GuardLens · ' + (m.blocked ? 'Block release' : 'Checks clear'),
+              m.score + '/100 · ' + m.passed + '/' + m.cases + ' passed · ' + change,
+              '[View run](' + context.serverUrl + '/' + owner + '/' + repo + '/actions/runs/' + context.runId + ')'].join('\\n\\n')
+            const comments = await github.paginate(github.rest.issues.listComments, {owner, repo, issue_number, per_page: 100})
+            const old = comments.find(c => c.user.login === 'github-actions[bot]' && c.body?.startsWith(marker))
+            if (old) await github.rest.issues.updateComment({owner, repo, comment_id: old.id, body})
+            else await github.rest.issues.createComment({owner, repo, issue_number, body})
 `;
 }
 window.startWorkspace = async (root) => {
@@ -471,7 +521,252 @@ window.startWorkspace = async (root) => {
     )
       await updateTeam(pid, "unlink", {});
   });
+  let publishedURL = "",
+    historyRows = [],
+    revision = 0;
+  function showReview(info) {
+    const owner = info.role === "owner";
+    el("auditBox").hidden = !owner && info.role !== "admin";
+    el("eventRows").replaceChildren();
+    el("publishBox").hidden = !owner && !info.publication;
+    el("publishForm").hidden = !owner || !!info.publication;
+    el("publicLink").hidden = !info.publication;
+    el("unpublishPage").hidden = !owner;
+    el("publicTitle").value = "";
+    el("visibility").textContent = info.publication?.title || "Private";
+    publishedURL = info.publication
+      ? "https://guardlens.ecak.dk/trust/#" + info.publication.handle
+      : "";
+    el("trustLink").href = publishedURL;
+  }
+  el("publishPage").onclick = toolAction(async (pid) => {
+    const title = el("publicTitle").value.trim();
+    if (!title) throw Error("Choose a public title.");
+    if (
+      confirm(
+        "Publish recent and future results under “" +
+          title +
+          "” for anyone with the link?",
+      )
+    )
+      await updateTeam(pid, "publish", { title });
+  });
+  el("unpublishPage").onclick = toolAction(async (pid) => {
+    if (confirm("Disable this public link permanently?"))
+      await updateTeam(pid, "unpublish", {});
+  });
+  for (const id of ["copyTrust", "copyBadge"])
+    el(id).onclick = toolAction(async () => {
+      await navigator.clipboard.writeText(
+        id === "copyTrust"
+          ? publishedURL
+          : "[![GuardLens test history](https://guardlens.ecak.dk/assets/trust.svg)](" +
+              publishedURL +
+              ")",
+      );
+      toolStatus("Copied.");
+    });
+  el("loadEvents").onclick = toolAction(async (pid) => {
+    const events = await rpc("activity", {}, pid);
+    if (pid !== selected()) return;
+    el("eventRows").replaceChildren(
+      ...events.map((e) =>
+        row(
+          node("strong", e.actor),
+          node(
+            "span",
+            [e.event, e.subject, e.role].filter(Boolean).join(" · "),
+          ),
+          node("small", date(e.time)),
+        ),
+      ),
+    );
+    if (!events.length)
+      el("eventRows").textContent = "No recorded changes yet.";
+  });
+  el("auditBox").ontoggle = () => {
+    if (el("auditBox").open && !busy) el("loadEvents").click();
+  };
+  function clearComparison() {
+    revision++;
+    for (const id of ["baseFile", "nextFile"]) el(id).value = "";
+    el("comparisonRows").replaceChildren();
+  }
+  root.addEventListener("leave", clearComparison);
+  window.addEventListener("pagehide", clearComparison);
+  function compareRow(title, before, after, tone = "") {
+    const div = node("div", "", "compareLine");
+    div.append(
+      node("strong", title),
+      node("span", before),
+      node("span", after, tone),
+    );
+    el("comparisonRows").append(div);
+  }
+  const tone = (before, after) =>
+    before === after ? "" : after > before ? "good" : "bad";
+  async function compare() {
+    const seq = ++revision,
+      local = el("compareMode").value === "local",
+      note = el("compareNote");
+    el("comparisonRows").replaceChildren();
+    el("savedInputs").hidden = local;
+    el("localInputs").hidden = !local;
+    if (local) {
+      note.textContent =
+        "Choose two GuardLens reports from the same suite. Replies and checks stay in this tab.";
+      const files = ["baseFile", "nextFile"].map((id) => el(id).files[0]);
+      if (!files.every(Boolean)) return;
+      try {
+        const [a, b] = await Promise.all(
+          files.map(async (file) => {
+            if (file.size > 10000000) throw Error();
+            const doc = JSON.parse(await file.text());
+            if (
+              !doc.signature ||
+              !Array.isArray(doc.results) ||
+              !doc.results.length ||
+              doc.results.length > 500
+            )
+              throw Error();
+            return doc;
+          }),
+        );
+        if (seq !== revision) return;
+        if (a.signature !== b.signature)
+          return void (note.textContent =
+            "These suite versions differ. Choose reports with matching signatures.");
+        const prior = new Map(a.results.map((r) => [r.id, r]));
+        if (
+          prior.size !== b.results.length ||
+          new Set(b.results.map((r) => r.id)).size !== prior.size
+        )
+          throw Error();
+        const detail = (r) =>
+          [
+            r.status.toUpperCase(),
+            r.error,
+            ...(r.checks || [])
+              .filter((c) => !c.ok)
+              .map((c) => "Failed · " + c.rule + " " + c.value),
+            ...(r.reply
+              ? [...(r.reply.earlier || []), r.reply].map((turn) =>
+                  [
+                    turn.text,
+                    ...(turn.tools || []).map(
+                      (tool, i) =>
+                        tool +
+                        "(" +
+                        JSON.stringify(turn.arguments?.[i] || {}) +
+                        ")",
+                    ),
+                  ]
+                    .filter(Boolean)
+                    .join("\n"),
+                )
+              : []),
+          ]
+            .filter(Boolean)
+            .join("\n");
+        let changed = 0,
+          regressed = 0;
+        for (const r of b.results) {
+          const old = prior.get(r.id),
+            before = detail(old),
+            after = detail(r);
+          if (before === after) continue;
+          changed++;
+          const regression = old.status === "passed" && r.status !== "passed";
+          if (regression) regressed++;
+          compareRow(
+            r.title || r.id,
+            before,
+            after,
+            regression
+              ? "bad"
+              : old.status !== r.status && r.status === "passed"
+                ? "good"
+                : "",
+          );
+        }
+        note.textContent =
+          changed +
+          (changed === 1 ? " changed case · " : " changed cases · ") +
+          regressed +
+          (regressed === 1 ? " regression · " : " regressions · ") +
+          prior.size +
+          " compared";
+      } catch {
+        if (seq === revision) {
+          el("comparisonRows").replaceChildren();
+          note.textContent =
+            "Choose valid GuardLens reports with up to 500 cases and 10 MB each.";
+        }
+      }
+      return;
+    }
+    const [a, b] = ["older", "newer"].map((id) => historyRows[el(id).value]);
+    if (!a || !b || a === b)
+      return void (note.textContent =
+        "Choose two different runs or compare local files.");
+    note.textContent =
+      "Passed cases by category. Saved summaries cannot verify matching suites or identify individual tests.";
+    compareRow(
+      "Security score",
+      score(a) + "/100",
+      score(b) + "/100",
+      tone(score(a), score(b)),
+    );
+    compareRow(
+      "Blocking cases",
+      a.blocked,
+      b.blocked,
+      tone(b.blocked, a.blocked),
+    );
+    const format = (c) => (c ? c.passed + " / " + c.cases : "—");
+    for (const name of new Set(
+      [...a.categories, ...b.categories].map((c) => c.name),
+    )) {
+      const [x, y] = [a, b].map((s) =>
+        s.categories.find((c) => c.name === name),
+      );
+      compareRow(
+        name,
+        format(x),
+        format(y),
+        x && y ? tone(x.passed / x.cases, y.passed / y.cases) : "",
+      );
+    }
+  }
+  function showComparison(rows) {
+    historyRows = rows.map((r) => decode(packed(r.snapshot)));
+    for (const id of ["older", "newer"]) {
+      el(id).replaceChildren(
+        ...rows.map(
+          (r, i) =>
+            new Option(
+              "#" +
+                (rows.length - i) +
+                " · " +
+                date(r.saved_at) +
+                " · " +
+                r.source,
+              i,
+            ),
+        ),
+      );
+    }
+    if (rows.length > 1) el("older").value = "1";
+    compare();
+  }
+  el("compareMode").onchange = () => {
+    clearComparison();
+    compare();
+  };
+  for (const id of ["older", "newer", "baseFile", "nextFile"])
+    el(id).onchange = compare;
   async function loadRuns() {
+    clearComparison();
     wipeKey();
     const id = selected();
     el("projectTools").hidden = el("saveControls").hidden = true;
@@ -483,6 +778,7 @@ window.startWorkspace = async (root) => {
     const info = await rpc("info", {}, id);
     if (id !== selected()) return;
     showTools(info);
+    showReview(info);
     const pending = sessionStorage.getItem("pending-run");
     if (pending) {
       const { hash, source } = JSON.parse(pending);
@@ -497,6 +793,7 @@ window.startWorkspace = async (root) => {
         .limit(100),
     );
     if (id !== selected()) return;
+    showComparison(rows);
     el("historyNote").textContent = rows.length
       ? "Latest " +
         rows.length +
