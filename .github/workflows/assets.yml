@@ -1,0 +1,41 @@
+name: Attach tested packages
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag
+        required: true
+      run:
+        description: Publish GuardLens build run for the same commit
+        required: true
+permissions:
+  actions: read
+  contents: write
+jobs:
+  attach:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      RUN_ID: ${{ inputs.run }}
+    steps:
+      - name: Verify the build against the released commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$RUN_ID" =~ ^[0-9]+$ ]]
+          sha=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" | jq -e --arg sha "$sha" \
+            '.head_sha == $sha and .path == ".github/workflows/publish.yml" and .event == "workflow_dispatch" and .head_branch == "main"'
+      - name: Attach packages and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download "$RUN_ID" -n packages
+          mkdir upload
+          cp npm/*.tgz python/*.tar.gz python/*.whl upload/
+          cd upload
+          sha256sum ai* > SHA256SUMS
+          gh release upload "$TAG" ai* SHA256SUMS
