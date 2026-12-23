@@ -91,6 +91,7 @@ GUIDES = {
     "Get started": [
         ("", "Overview", "docs"),
         ("quickstart", "Python quickstart", "sdk"),
+        ("sdk", "SDKs and GitHub Action", "tool"),
         ("llm", "LLM setup", "setup"),
         ("connect", "Connect an agent", "branch"),
     ],

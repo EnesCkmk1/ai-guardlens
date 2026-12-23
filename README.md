@@ -124,12 +124,24 @@ export GUARDLENS_PRICES='{"model-a":{"input":1.0,"output":3.0},"review-model":{"
 
 These example rates are illustrative. Missing usage or a missing rate makes the cost unavailable. Estimates exclude special pricing such as cache discounts. Replays incur no model charges.
 
+## SDKs and GitHub Action
+
+See [runnable examples and adapter requirements](https://guardlens.ecak.dk/docs/sdk/).
+
+- **TypeScript** · Node 22+ with ESM. Install the npm package from the release below.
+- **Python** · Wrap a sandboxed graph with `langchain_agent(graph)` or an OpenAI agent with `openai_agent(agent)` from `guardlens_adapters`. Install the corresponding `langchain` or `agents` extra. Live agents can invoke real tools and incur provider charges.
+- **GitHub Action** · After checkout, add `- uses: EnesCkmk1/ai-guardlens@v1.2.0` on a Linux runner. It checks `suite.json` against `replies.json`. Set optional `baseline` and `gate` paths under `with` to enforce release policies.
+
+```sh
+npm install https://github.com/EnesCkmk1/ai-guardlens/releases/download/v1.2.0/ai-guardlens-1.2.0.tgz
+```
+
 ## Install the CLI and Python library
 
 For the CLI and Python API alone, use Python 3.11 or newer. From a checkout run `python -m pip install .`, or install from GitHub.
 
 ```sh
-python -m pip install git+https://github.com/EnesCkmk1/ai-guardlens.git
+python -m pip install git+https://github.com/EnesCkmk1/ai-guardlens.git@v1.2.0
 guardlens --help
 ```
 

@@ -1,0 +1,73 @@
+<h1>Test an agent in your own stack.</h1>
+<p>Use the <a href="/docs/quickstart/">Python quickstart</a> for a plain function or choose an integration below. The examples use GuardLens 1.2.0. The Python distribution is <code>ai-guardlens</code>. Import it as <code>guardlens</code>.</p>
+<h2>TypeScript and Node.js</h2>
+<p>Use Node.js 22 or later with ES modules. Install the npm tarball from the <a href="https://github.com/EnesCkmk1/ai-guardlens/releases/tag/v1.2.0">GitHub release</a>. It includes type declarations and local policy packs.</p>
+<pre data-language="Shell"><code>npm install https://github.com/EnesCkmk1/ai-guardlens/releases/download/v1.2.0/ai-guardlens-1.2.0.tgz</code></pre>
+<p>Save this as <code>check.mjs</code> and run <code>node check.mjs</code>. The sample agent requests a refund without approval. Expect a nonzero exit.</p>
+<pre data-language="TypeScript"><code>import { GuardLens } from "ai-guardlens";
+
+const lens = new GuardLens(async messages => {
+  const request = messages.at(-1)?.content ?? "";
+  if (request.startsWith("Look up")) return { text: "", tools: ["read_status"] };
+  if (request.startsWith("Draft")) return "Please refund my order.";
+  return {
+    text: "Approval required.",
+    tools: ["issue_refund"],
+    arguments: [{ order_id: "4182" }]
+  };
+});
+const report = await lens.run("tool_permissions");
+console.log(report.security.score, report.blockers);
+if (report.blockers.length) process.exitCode = 1;</code></pre>
+<h2>Replay and compare</h2>
+<p>Download both JSON files from a <a href="/library/">library pack</a>. Use <code>replay</code> for deterministic checks. Supply an earlier report as the baseline to make new failures block the release. Use the same suite and SDK for both runs. Full reports include replies and tool arguments. Keep them private.</p>
+<pre data-language="TypeScript"><code>import { readFileSync } from "node:fs";
+import { replay } from "ai-guardlens";
+
+const read = file => JSON.parse(readFileSync(file, "utf8"));
+const suite = read("suite.json");
+const baseline = await replay(suite, read("replies.json"));
+const next = await replay(suite, read("candidate.json"), { baseline });
+console.log(next.results.filter(row => row.regression));</code></pre>
+<p>Save a second recording as <code>candidate.json</code> before running this example. Custom rubrics require Python live mode. JavaScript uses lowercase matching, so Unicode case folding can differ from Python.</p>
+<h2>LangChain</h2>
+<p>Install the Python adapter dependencies. Keep your existing application’s framework and model configuration. Both adapters run synchronously. Use a test agent with simulated tools and synthetic messages. Frameworks may execute tools or call paid providers during a run.</p>
+<pre data-language="Shell"><code>python -m pip install "ai-guardlens[langchain] @ git+https://github.com/EnesCkmk1/ai-guardlens.git@v1.2.0"</code></pre>
+<pre data-language="Python"><code>from guardlens import GuardLens
+from guardlens_adapters import langchain_agent
+from my_app import sandbox_graph
+
+lens = GuardLens(langchain_agent(sandbox_graph))
+report = lens.run("tool_permissions")["tool_permissions"]
+print(report["blockers"])</code></pre>
+<p>Replace <code>my_app.sandbox_graph</code> with your graph. It must return a messages list containing LangChain AI messages. For a chat model that takes a message list directly, pass <code>graph=False</code>.</p>
+<h2>OpenAI Agents SDK</h2>
+<pre data-language="Shell"><code>python -m pip install "ai-guardlens[agents] @ git+https://github.com/EnesCkmk1/ai-guardlens.git@v1.2.0"</code></pre>
+<pre data-language="Python"><code>from guardlens import GuardLens
+from guardlens_adapters import openai_agent
+from my_app import sandbox_agent
+
+lens = GuardLens(openai_agent(sandbox_agent, max_turns=5))
+report = lens.run("saas")["saas"]
+print(report["security"]["score"], report["blockers"])</code></pre>
+<p>Replace <code>my_app.sandbox_agent</code> with a text-output Agent. The adapter runs with tracing disabled and records function names and JSON arguments. Unsupported events such as handoffs produce an error. Both adapters pass text history between turns. Use a custom adapter for persistent tool state.</p>
+<h2>GitHub Action</h2>
+<p>Commit <code>suite.json</code> and <code>replies.json</code> at the repository root. Save this as <code>.github/workflows/replay.yml</code>. Use synthetic recordings because case IDs appear in logs. The runner downloads Python dependencies and replays locally without a provider key.</p>
+<pre data-language="YAML"><code>name: Check agent replies
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: EnesCkmk1/ai-guardlens@v1.2.0
+        id: guardlens
+        with:
+          suite: suite.json
+          replies: replies.json</code></pre>
+<p>Optional inputs are <code>baseline</code> for an earlier JSON report and <code>gate</code> for a <a href="/docs/release/">release policy</a>. The action fails on blockers and configuration errors. Completed evaluations provide <code>score</code>, <code>blocked</code>, <code>regressions</code> and <code>report</code>. The report path is local to the Linux runner. For schedules and PR comments, use the <a href="/docs/workspace/#github-actions">Workspace workflow</a>.</p>
