@@ -112,6 +112,7 @@ GUIDES = {
 def documentation(write, prompt, search):
     guide_index = ["# GuardLens", "", "> Test agent replies, tool calls and arguments against repeatable policies.",
              "", "## Documentation", ""]
+    full_guides = []
     pages = [(group, slug, name, icon) for group, items in GUIDES.items()
              for slug, name, icon in items]
 
@@ -129,6 +130,7 @@ def documentation(write, prompt, search):
         content = (SITE / "guides" / f"{slug or 'index'}.html").read_text()
         content = content.replace("{{setup}}", prompt)
         markdown = GuideMarkdown(url(slug)).render(content)
+        full_guides.append(markdown.rstrip())
         sections = markdown.split("\n## ")
         search.append([name, "Docs", url(slug), sections[0]])
         alternate = url(slug) + "index.md"
@@ -175,6 +177,11 @@ def documentation(write, prompt, search):
         write("docs/" + slug, name if slug else "Documentation",
               f"GuardLens {name.lower()} for Python agent testing.", body, alternate=alternate)
         (OUT / alternate.lstrip("/")).write_text(markdown, encoding="utf-8")
+    overview = "\n".join(guide_index)
+    (OUT / "llms-full.txt").write_text(
+        "\n\n---\n\n".join([overview, *full_guides]) + "\n", encoding="utf-8"
+    )
+    guide_index.extend(["", "## Single file", "", f"- [Full documentation]({ORIGIN}/llms-full.txt)"])
     (OUT / "llms.txt").write_text("\n".join(guide_index) + "\n", encoding="utf-8")
 
 

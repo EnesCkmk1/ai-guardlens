@@ -31,6 +31,10 @@ class DemoTests(unittest.TestCase):
             output = Path(directory)
             with patch.object(build_demo, "OUT", output):
                 build_demo.build()
+            full = (output / "llms-full.txt").read_text(encoding="utf-8")
+            self.assertIn("https://guardlens.ecak.dk/llms-full.txt", (output / "llms.txt").read_text())
+            for guide in (output / "docs").rglob("index.md"):
+                self.assertEqual(full.count(guide.read_text(encoding="utf-8").strip()), 1, guide)
             assets = Assets()
             assets.feed((output / "demo/index.html").read_text())
             self.assertEqual(len(set(assets.ids)), len(assets.ids))

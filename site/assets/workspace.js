@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -I -m pip install ai-guardlens==1.2.0
+      - run: python -I -m pip install ai-guardlens==1.2.1
       - name: Evaluate recorded replies
         id: evaluate
         env:

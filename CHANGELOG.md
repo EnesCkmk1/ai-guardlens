@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-- Added MIT licensing, contribution and security reporting instructions, and weekly dependency checks.
+## [1.2.1](https://github.com/EnesCkmk1/ai-guardlens/releases/tag/v1.2.1) · 2026-12-23
+
+- Included the MIT license and license metadata in the Python and npm distributions.
+
+- Added contribution and security reporting instructions, and weekly dependency checks.
 
 ## [1.2.0](https://github.com/EnesCkmk1/ai-guardlens/releases/tag/v1.2.0) · 2026-12-23
 

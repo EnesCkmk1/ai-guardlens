@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a workflow, integration or improvement.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe where you get stuck today. Use fictional examples and omit credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would success look like?
+      description: An example command, input and expected verdict, or a short user journey is helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: How do you handle this today?

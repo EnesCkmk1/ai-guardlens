@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security issue privately
+    url: https://github.com/EnesCkmk1/ai-guardlens/blob/main/SECURITY.md
+    about: Follow the private reporting instructions before sharing any details.
+  - name: GuardLens documentation
+    url: https://guardlens.ecak.dk/docs/
+    about: Find setup guides, examples and API documentation.

@@ -3,7 +3,7 @@ Set up GuardLens in this repository and run a local test. Make the changes yours
 Read the project's instructions and inspect its dependencies, tests and agent entry point. Use the existing test conventions. Keep my current changes intact. Work locally with synthetic data. Don't read secrets, contact live models, execute real tools, deploy or push.
 
 1. Use Python 3.11+ in an isolated environment. If GuardLens 1.2 or later isn’t installed, use the project's dev dependency manager or run
-python -m pip install ai-guardlens==1.2.0
+python -m pip install ai-guardlens==1.2.1
 If this is the GuardLens source repo, install the checkout instead.
 
 2. Add a repeatable smoke test. Start with this offline example. Both assertions must pass.
