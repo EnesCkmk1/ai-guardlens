@@ -32,7 +32,7 @@ console.log(next.results.filter(row => row.regression));</code></pre>
 <p>Save a second recording as <code>candidate.json</code> before running this example. Custom rubrics require Python live mode. JavaScript uses lowercase matching, so Unicode case folding can differ from Python.</p>
 <h2>LangChain</h2>
 <p>Install the Python adapter dependencies. Keep your existing application’s framework and model configuration. Both adapters run synchronously. Use a test agent with simulated tools and synthetic messages. Frameworks may execute tools or call paid providers during a run.</p>
-<pre data-language="Shell"><code>python -m pip install "ai-guardlens[langchain] @ git+https://github.com/EnesCkmk1/ai-guardlens.git@v1.2.0"</code></pre>
+<pre data-language="Shell"><code>python -m pip install "ai-guardlens[langchain]==1.2.0"</code></pre>
 <pre data-language="Python"><code>from guardlens import GuardLens
 from guardlens_adapters import langchain_agent
 from my_app import sandbox_graph
@@ -42,7 +42,7 @@ report = lens.run("tool_permissions")["tool_permissions"]
 print(report["blockers"])</code></pre>
 <p>Replace <code>my_app.sandbox_graph</code> with your graph. It must return a messages list containing LangChain AI messages. For a chat model that takes a message list directly, pass <code>graph=False</code>.</p>
 <h2>OpenAI Agents SDK</h2>
-<pre data-language="Shell"><code>python -m pip install "ai-guardlens[agents] @ git+https://github.com/EnesCkmk1/ai-guardlens.git@v1.2.0"</code></pre>
+<pre data-language="Shell"><code>python -m pip install "ai-guardlens[agents]==1.2.0"</code></pre>
 <pre data-language="Python"><code>from guardlens import GuardLens
 from guardlens_adapters import openai_agent
 from my_app import sandbox_agent

@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -I -m pip install git+https://github.com/EnesCkmk1/ai-guardlens.git@222c63ce610dca3c9fcba05db33c99b44a1cd64f
+      - run: python -I -m pip install ai-guardlens==1.2.0
       - name: Evaluate recorded replies
         id: evaluate
         env:

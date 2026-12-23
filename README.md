@@ -40,7 +40,7 @@ Reports include a `security` object. Passing critical cases earn 3 points and pa
 
 Using a coding assistant? [Copy the setup prompt](https://guardlens.ecak.dk/docs/llm/) into a chat with access to your project. It includes a working offline test.
 
-Install with `python -m pip install .` from the checkout. Connect a synchronous test adapter with side effects disabled. See the [complete runnable example](https://guardlens.ecak.dk/docs/quickstart/).
+Install with `python -m pip install ai-guardlens`. Connect a synchronous test adapter with side effects disabled. See the [complete runnable example](https://guardlens.ecak.dk/docs/quickstart/).
 
 ```python
 from guardlens import GuardLens
@@ -138,10 +138,10 @@ npm install https://github.com/EnesCkmk1/ai-guardlens/releases/download/v1.2.0/a
 
 ## Install the CLI and Python library
 
-For the CLI and Python API alone, use Python 3.11 or newer. From a checkout run `python -m pip install .`, or install from GitHub.
+For the CLI and Python API alone, use Python 3.11 or newer. From a checkout run `python -m pip install .`, or install the [PyPI distribution](https://pypi.org/project/ai-guardlens/).
 
 ```sh
-python -m pip install git+https://github.com/EnesCkmk1/ai-guardlens.git@v1.2.0
+python -m pip install ai-guardlens==1.2.0
 guardlens --help
 ```
 
