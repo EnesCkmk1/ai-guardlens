@@ -130,7 +130,7 @@ See [runnable examples and adapter requirements](https://guardlens.ecak.dk/docs/
 
 - **TypeScript** · Node 22+ with ESM. Install [ai-guardlens from npm](https://www.npmjs.com/package/ai-guardlens) with the command below.
 - **Python** · Wrap a sandboxed graph with `langchain_agent(graph)` or an OpenAI agent with `openai_agent(agent)` from `guardlens_adapters`. Install the corresponding `langchain` or `agents` extra. Live agents can invoke real tools and incur provider charges.
-- **GitHub Action** · After checkout, add `- uses: EnesCkmk1/ai-guardlens@v1.2.0` on a Linux runner. It checks `suite.json` against `replies.json`. Set optional `baseline` and `gate` paths under `with` to enforce release policies.
+- **GitHub Action** · After checkout, add `- uses: EnesCkmk1/ai-guardlens@v1.2.1` on a Linux runner. It checks `suite.json` against `replies.json`. Set optional `baseline` and `gate` paths under `with` to enforce release policies.
 
 ```sh
 npm install ai-guardlens
@@ -141,7 +141,7 @@ npm install ai-guardlens
 For the CLI and Python API alone, use Python 3.11 or newer. From a checkout run `python -m pip install .`, or install the [PyPI distribution](https://pypi.org/project/ai-guardlens/).
 
 ```sh
-python -m pip install ai-guardlens==1.2.0
+python -m pip install ai-guardlens==1.2.1
 guardlens --help
 ```
 
