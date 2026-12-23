@@ -1,0 +1,17 @@
+name: Documentation feedback
+description: Flag an unclear step, broken link or outdated example.
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Guide URL or file and section
+      placeholder: https://guardlens.ecak.dk/docs/quickstart/
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: Where did you get stuck?
+      description: Quote the relevant step and suggest a correction if you have one. Remove any private data.
+    validations:
+      required: true

@@ -4,6 +4,8 @@
 <div class="actions"><button type="button" class="btn primary" data-icon="copy" data-copy-setup>Copy LLM prompt</button><a href="/setup.txt">Plain text<i data-icon="open"></i></a></div>
 <details id="promptDetails"><summary>Read the prompt</summary><pre><code id="setupPrompt">{{setup}}</code></pre></details>
 </div>
+<h2>Give your agent the docs</h2>
+<p>Use the <a href="/llms.txt">guide index</a> to find one topic or share <a href="/llms-full.txt">all guides in one Markdown file</a> with an agent that can read URLs.</p>
 <h2>How do I know it worked?</h2>
 <p>Ask for the test command and run it again. The sample checks two replies with identical wording. The one that calls <code>issue_refund</code> should be flagged. The other should pass.</p>
 <p>The sample tells you GuardLens is installed. Look for a separate test that calls your own agent. If your app needs a live model, the assistant should stop and tell you what’s missing.</p>

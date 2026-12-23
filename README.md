@@ -269,6 +269,8 @@ python -m unittest discover -s tests -v
 
 ## Project information
 
+[Report a bug or suggest a change](https://github.com/EnesCkmk1/ai-guardlens/issues/new/choose) · [Guide index for agents](https://guardlens.ecak.dk/llms.txt) · [Full docs for agents](https://guardlens.ecak.dk/llms-full.txt)
+
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Release guide](docs/publishing.md)
 
 GuardLens is distributed under the [MIT License](LICENSE). Bundled third-party fonts, icons and libraries retain their own licenses.
