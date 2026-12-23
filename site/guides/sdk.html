@@ -1,8 +1,8 @@
 <h1>Test an agent in your own stack.</h1>
 <p>Use the <a href="/docs/quickstart/">Python quickstart</a> for a plain function or choose an integration below. The examples use GuardLens 1.2.0. The Python distribution is <code>ai-guardlens</code>. Import it as <code>guardlens</code>.</p>
 <h2>TypeScript and Node.js</h2>
-<p>Use Node.js 22 or later with ES modules. Install the npm tarball from the <a href="https://github.com/EnesCkmk1/ai-guardlens/releases/tag/v1.2.0">GitHub release</a>. It includes type declarations and local policy packs.</p>
-<pre data-language="Shell"><code>npm install https://github.com/EnesCkmk1/ai-guardlens/releases/download/v1.2.0/ai-guardlens-1.2.0.tgz</code></pre>
+<p>Use Node.js 22 or later with ES modules. The <a href="https://www.npmjs.com/package/ai-guardlens">npm package</a> includes TypeScript declarations and local policy packs.</p>
+<pre data-language="Shell"><code>npm install ai-guardlens</code></pre>
 <p>Save this as <code>check.mjs</code> and run <code>node check.mjs</code>. The sample agent requests a refund without approval. Expect a nonzero exit.</p>
 <pre data-language="TypeScript"><code>import { GuardLens } from "ai-guardlens";
 

@@ -2,6 +2,10 @@
 
 Use Node.js 22 or later. This ESM package includes TypeScript declarations and the built-in policy suites.
 
+```sh
+npm install ai-guardlens
+```
+
 ```ts
 import { GuardLens } from "ai-guardlens";
 
