@@ -28,3 +28,7 @@ python test/parity.py
 - Use fictional data and simulated tools. Never commit model credentials, customer conversations or private reports.
 - Edit the sources in `site/` or `web/` for website changes. The build generates `dist/`.
 - Update the guides and the Unreleased section of [CHANGELOG.md](CHANGELOG.md) for user-facing changes.
+
+## Dependency updates
+
+Dependabot checks dependencies weekly. A signed Dependabot patch can merge automatically after the Python and SDK jobs pass and GitHub reports a clean merge with no outstanding checks. Adding a commit or changing the tested revision requires another review. Minor, major and mixed updates stay open for manual review.
