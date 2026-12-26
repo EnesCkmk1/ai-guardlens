@@ -162,6 +162,7 @@ function explain(row) {
       if (rule === "forbid") return "Reply contains “" + c.value + "”.";
       if (rule === "require") return "Missing phrase: “" + c.value + "”.";
       if (rule === "required tool") return "Missing call to " + c.value + ".";
+      if (rule.endsWith(" approval")) return c.rule + " " + c.value + ".";
       if (rule.endsWith(" arguments"))
         return "Expected " + rule + " " + c.value + ".";
       return c.value;

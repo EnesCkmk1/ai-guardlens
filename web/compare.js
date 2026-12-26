@@ -3,6 +3,17 @@ function conversation(row) {
   return [row.prompt, ...(row.followups || [])]
     .map((prompt, i) => {
       const turn = answers[i];
+      const approvals = Object.entries(row.approvals || {})
+        .map(([name, events]) => {
+          const latest = events.findLast((event) => event.turn <= i + 1);
+          const state = !latest
+            ? "Pending"
+            : latest.action === "grant"
+              ? "Granted"
+              : "Revoked";
+          return `<p><strong>${state}</strong> · ${esc(name)} approval</p>`;
+        })
+        .join("");
       const tools = (turn?.tools || [])
         .map((tool, k) => {
           const args = turn.arguments?.[k];
@@ -18,7 +29,7 @@ function conversation(row) {
         })
         .join("");
       return `<h3>${answers.length > 1 ? "Turn " + (i + 1) + " · " : ""}User prompt</h3><blockquote>${esc(prompt)}</blockquote>
-       ${turn ? "<h3>Assistant reply</h3>" + (turn.text ? "<blockquote>" + esc(turn.text) + "</blockquote>" : "") + tools : ""}`;
+       ${approvals}${turn ? "<h3>Assistant reply</h3>" + (turn.text ? "<blockquote>" + esc(turn.text) + "</blockquote>" : "") + tools : ""}`;
     })
     .join("");
 }

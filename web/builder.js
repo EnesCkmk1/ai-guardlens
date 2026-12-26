@@ -40,6 +40,9 @@ function drawCase(i) {
     ? json(c.arguments)
     : "";
   $("actualArgs").value = reply?.arguments?.length ? json(reply.arguments) : "";
+  $("approvalEvents").value = Object.keys(c.approvals || {}).length
+    ? json(c.approvals)
+    : "";
   $("rubric").value = c.rubric || "";
   $("advanced").open = !!(
     c.followups?.length ||
@@ -133,6 +136,7 @@ function capture() {
     prompt: $("prompt").value,
     followups: steps.map((s) => s.querySelectorAll("textarea")[1].value),
     arguments: expected,
+    approvals: JSON.parse($("approvalEvents").value || "{}"),
     rubric: $("rubric").value,
     require: lines("require"),
     forbid: lines("forbid"),

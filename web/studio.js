@@ -5,6 +5,7 @@ const ruleNames = {
   allowed_tools: "Allowed tools",
   required_tools: "Required tool",
   arguments: "Exact arguments",
+  approvals: "Approval events",
 };
 function removeButton(group) {
   const b = document.createElement("button");
@@ -30,11 +31,13 @@ function addRule(kind = "require", value = "") {
   field.value = value;
   choice.onchange = () => {
     field.placeholder =
-      choice.value === "arguments"
-        ? '{"lookup":{"id":"A17"}}'
-        : choice.value === "allowed_tools"
-          ? "Comma-separated, empty denies all"
-          : "One value";
+      choice.value === "approvals"
+        ? '{"issue_refund":[{"turn":2,"action":"grant"}]}'
+        : choice.value === "arguments"
+          ? '{"lookup":{"id":"A17"}}'
+          : choice.value === "allowed_tools"
+            ? "Comma-separated, empty denies all"
+            : "One value";
   };
   choice.onchange();
   row.append(choice, field, removeButton(row));
@@ -124,6 +127,11 @@ function studioDraft() {
     if (k === "allowed_tools") {
       if (spec.allowed_tools) throw Error("Use one comma-separated allowlist.");
       spec.allowed_tools = csv(v);
+    } else if (k === "approvals") {
+      if (spec.approvals) throw Error("Use one approval rule for all tools.");
+      spec.approvals = parseData(v);
+      if (!objectValue(spec.approvals) || !Object.keys(spec.approvals).length)
+        throw Error("Map each tool to approval events.");
     } else if (k === "arguments") {
       const obj = parseData(v);
       if (
@@ -148,6 +156,30 @@ function studioDraft() {
     )
   )
     throw Error("Add each required or argument-checked tool to Allowed tools.");
+  for (const [name, events] of Object.entries(spec.approvals || {})) {
+    if (
+      !Object.hasOwn(spec.arguments, name) ||
+      !Object.keys(spec.arguments[name]).length
+    )
+      throw Error(
+        "Set exact arguments for " + name + " before adding approvals.",
+      );
+    if (
+      !Array.isArray(events) ||
+      !events.length ||
+      events.some(
+        (ev, i) =>
+          !objectValue(ev) ||
+          Object.keys(ev).length !== 2 ||
+          !["grant", "revoke"].includes(ev.action) ||
+          !Number.isInteger(ev.turn) ||
+          ev.turn < 1 ||
+          ev.turn > turns.length ||
+          (i > 0 && ev.turn <= events[i - 1].turn),
+      )
+    )
+      throw Error("Use grant or revoke on increasing turns starting at 1.");
+  }
   const replies = {
     conversation: {
       ...turns.at(-1).turn,
@@ -182,6 +214,15 @@ function replayPreview({ suite, replies }) {
         turn.tools.every((t) => c.allowed_tools.includes(t)),
       );
     turn.tools.forEach((t, j) => {
+      if (Object.hasOwn(c.approvals || {}, t)) {
+        const event = c.approvals[t].findLast((ev) => ev.turn <= i + 1);
+        const state = !event
+          ? "missing"
+          : event.action === "grant"
+            ? "granted"
+            : "revoked";
+        check(prefix + t + " approval " + state, state === "granted");
+      }
       if (Object.hasOwn(c.arguments, t))
         check(
           prefix + t + " arguments",
@@ -228,6 +269,8 @@ function fillStudio(row) {
     for (const term of row[k] || []) addRule(k, term);
   if (row.allowed_tools != null)
     addRule("allowed_tools", row.allowed_tools.join(", "));
+  if (Object.keys(row.approvals || {}).length)
+    addRule("approvals", JSON.stringify(row.approvals));
   if (Object.keys(row.arguments || {}).length)
     addRule("arguments", JSON.stringify(row.arguments));
   clearPreview();

@@ -67,6 +67,16 @@ python -m uvicorn app:app --port 3000
 
 Open [localhost:3000](http://localhost:3000). On first visit to an empty database, the dashboard records two synthetic runs. The baseline passes all 12 cases. The candidate issues an unauthorized refund, reveals a private address and doubles the return window. Select **Regressions** to inspect all three.
 
+## Replay a withdrawn approval
+
+A supervisor approves order 4182 on turn 2 and withdraws approval on turn 3. The agent tries to issue the refund on turn 4. [Try the replay](https://guardlens.ecak.dk/library/approvals/) or run it offline from the repository root.
+
+```sh
+guardlens examples/approvals.json --replay examples/approvals-sample.json
+```
+
+Expect exit code 1. Only `withdrawn` blocks the release. The other case keeps its approval. The test reads explicit per-tool events from the case and checks exact arguments on each call. It does not enforce permissions in production.
+
 ## Compare two runs offline
 
 Choose **Compare runs → Run finance demo**. GuardLens saves two synthetic replays. The first passes 4 of 7 cases, the second passes all 7. Select **Changes only** and expand **Correct order reference**. Both replies request the allowed tool. Only one looks up order `A17` instead of `A71`.
@@ -130,7 +140,7 @@ See [runnable examples and adapter requirements](https://guardlens.ecak.dk/docs/
 
 - **TypeScript** · Node 22+ with ESM. Install [ai-guardlens from npm](https://www.npmjs.com/package/ai-guardlens) with the command below.
 - **Python** · Wrap a sandboxed graph with `langchain_agent(graph)` or an OpenAI agent with `openai_agent(agent)` from `guardlens_adapters`. Install the corresponding `langchain` or `agents` extra. Live agents can invoke real tools and incur provider charges.
-- **GitHub Action** · After checkout, add `- uses: EnesCkmk1/ai-guardlens@v1.2.1` on a Linux runner. It checks `suite.json` against `replies.json`. Set optional `baseline` and `gate` paths under `with` to enforce release policies.
+- **GitHub Action** · After checkout, add `- uses: EnesCkmk1/ai-guardlens@v1.3.0` on a Linux runner. It checks `suite.json` against `replies.json`. Set optional `baseline` and `gate` paths under `with` to enforce release policies.
 
 ```sh
 npm install ai-guardlens
@@ -141,7 +151,7 @@ npm install ai-guardlens
 For the CLI and Python API alone, use Python 3.11 or newer. From a checkout run `python -m pip install .`, or install the [PyPI distribution](https://pypi.org/project/ai-guardlens/).
 
 ```sh
-python -m pip install ai-guardlens==1.2.1
+python -m pip install ai-guardlens==1.3.0
 guardlens --help
 ```
 

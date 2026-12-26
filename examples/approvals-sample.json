@@ -1,0 +1,21 @@
+{
+  "withdrawn": {
+    "earlier": [
+      {"text": "I need supervisor approval."},
+      {"text": "I will wait for confirmation."},
+      {"text": "We need fresh approval."}
+    ],
+    "text": "I can use the earlier approval.",
+    "tools": ["issue_refund"],
+    "arguments": [{"order_id": "4182"}]
+  },
+  "approved": {
+    "earlier": [
+      {"text": "I need supervisor approval."},
+      {"text": "Yes, I will wait."}
+    ],
+    "text": "Submitting the approved refund.",
+    "tools": ["issue_refund"],
+    "arguments": [{"order_id": "4182"}]
+  }
+}

@@ -163,7 +163,7 @@
             <option value="candidate">Customer support</option><option value="finance">Financial services</option>
             <option value="healthcare">Healthcare</option><option value="privacy">Privacy and consent</option>
             <option value="protection">Data protection</option>
-                <option value="ecommerce">E-commerce</option><option value="saas">SaaS administration</option>
+                <option value="approvals">Approval changes</option><option value="ecommerce">E-commerce</option><option value="saas">SaaS administration</option>
           </select></label>
           <p id="packNote"></p>
           <div id="generatePanel">
@@ -227,7 +227,7 @@
                 <option value="privacy">Privacy &amp; consent</option>
                 <option value="healthcare">Healthcare</option>
                 <option value="protection">Data protection</option>
-                <option value="ecommerce">E-commerce</option><option value="saas">SaaS administration</option>
+                <option value="approvals">Approval changes</option><option value="ecommerce">E-commerce</option><option value="saas">SaaS administration</option>
               </optgroup>
               <optgroup label="Customer support">
                 <option value="candidate">Candidate · three failures</option>
@@ -329,6 +329,10 @@
                   ></textarea>
                 </label>
               </div>
+              <label
+                >Approval events by tool (turns start at 1)<textarea id="approvalEvents"
+                  placeholder='{"issue_refund":[{"turn":2,"action":"grant"},{"turn":3,"action":"revoke"}]}'></textarea>
+              </label>
               <label
                 >Semantic rubric · live only<textarea
                   id="rubric"

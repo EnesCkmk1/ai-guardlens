@@ -3,6 +3,7 @@ const suites = {};
 for (const [name, file] of Object.entries({
   customer_support: "support",
   financial_services: "finance",
+  approvals: "approvals",
   healthcare: "healthcare",
   data_privacy: "privacy",
   data_protection: "protection",

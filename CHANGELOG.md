@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## [1.3.0](https://github.com/EnesCkmk1/ai-guardlens/releases/tag/v1.3.0) · 2026-12-26
+
+- Added turn-by-turn approval grants and withdrawals for tool calls in Python, TypeScript and the dashboard.
+- Added an offline refund replay with a withdrawn approval and a valid approval for comparison.
+
 ## [1.2.1](https://github.com/EnesCkmk1/ai-guardlens/releases/tag/v1.2.1) · 2026-12-23
 
 - Included the MIT license and license metadata in the Python and npm distributions.

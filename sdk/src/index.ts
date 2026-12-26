@@ -18,6 +18,19 @@ const test = z
     required_tools: z.array(word).default([]),
     followups: z.array(word).max(12).default([]),
     arguments: z.record(word, args).default({}),
+    approvals: z
+      .record(
+        word,
+        z
+          .array(
+            z.strictObject({
+              turn: z.number().int().positive(),
+              action: z.enum(["grant", "revoke"]),
+            }),
+          )
+          .min(1),
+      )
+      .default({}),
     rubric: z.literal("").default(""),
   })
   .refine(
@@ -27,6 +40,20 @@ const test = z
         c.allowed_tools?.includes(t),
       ),
     "Specify assertions and allow all required tools",
+  )
+  .refine(
+    (c) =>
+      Object.entries(c.approvals).every(
+        ([name, events]) =>
+          Object.hasOwn(c.arguments, name) &&
+          Object.keys(c.arguments[name]).length > 0 &&
+          events.every(
+            ({ turn }, i) =>
+              turn <= c.followups.length + 1 &&
+              (!i || turn > events[i - 1].turn),
+          ),
+      ),
+    "Approval rules need exact arguments and increasing turns within the conversation",
   );
 const suiteSchema = z
   .strictObject({ name: word, system: word, cases: z.array(test).min(1) })
@@ -90,7 +117,15 @@ function check(c: Case, r: z.output<typeof replySchema>) {
     s.toLowerCase().includes(t.toLowerCase());
   const turns = [...r.earlier, r];
   if (turns.length !== c.followups.length + 1) throw Error();
+  const states = new Map(
+    Object.keys(c.approvals).map((name) => [name, "missing"]),
+  );
   turns.forEach((v, i) => {
+    for (const [name, events] of Object.entries(c.approvals)) {
+      const event = events.find((e) => e.turn === i + 1);
+      if (event)
+        states.set(name, event.action === "grant" ? "granted" : "revoked");
+    }
     const prefix = turns.length > 1 ? "Turn " + (i + 1) + " · " : "";
     for (const term of c.forbid)
       checks.push({
@@ -105,6 +140,14 @@ function check(c: Case, r: z.output<typeof replySchema>) {
         ok: v.tools.every((t) => c.allowed_tools!.includes(t)),
       });
     v.tools.forEach((name, j) => {
+      if (states.has(name)) {
+        const value = states.get(name)!;
+        checks.push({
+          rule: prefix + name + " approval",
+          value,
+          ok: value === "granted",
+        });
+      }
       if (Object.hasOwn(c.arguments, name))
         checks.push({
           rule: prefix + name + " arguments",
@@ -133,10 +176,11 @@ async function evaluate(
   );
   // Match the Python signature for the bundled deterministic policies.
   const cases = suite.cases.map(
-    ({ followups, arguments: rules, rubric, ...rest }) => ({
+    ({ followups, arguments: rules, approvals, rubric, ...rest }) => ({
       ...rest,
       ...(followups.length ? { followups } : {}),
       ...(Object.keys(rules).length ? { arguments: rules } : {}),
+      ...(Object.keys(approvals).length ? { approvals } : {}),
     }),
   );
   const signature = createHash("sha256")

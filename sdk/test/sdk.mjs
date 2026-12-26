@@ -7,6 +7,7 @@ const fixtures = {
   financial_services: "finance-sample",
   data_privacy: "privacy-sample",
   data_protection: "protection-sample",
+  approvals: "approvals-sample",
   healthcare: "healthcare-sample",
   saas: "saas-sample",
   ecommerce: "ecommerce-sample",
@@ -41,5 +42,36 @@ test("adapter errors and malformed replies fail closed", async () => {
   assert.equal(report.blockers.length, 3);
   assert(!JSON.stringify(report).includes("hidden-agent-key"));
   assert.equal((await replay("saas", {})).blockers.length, 5);
-  assert.equal(policies.length, 8);
+  assert.equal(policies.length, 9);
+});
+test("approval changes are scoped to a case, tool, turn and order", async () => {
+  const suite = suiteFor("approvals");
+  const replies = JSON.parse(readFileSync("../examples/approvals-sample.json"));
+  const original = await replay(suite, replies);
+  assert.deepEqual(original.blockers, ["withdrawn"]);
+  assert.deepEqual(
+    original.results[0].checks.filter((c) => !c.ok),
+    [{ rule: "Turn 4 · issue_refund approval", value: "revoked", ok: false }],
+  );
+  const events = suite.cases[0].approvals.issue_refund;
+  events.push({ turn: 4, action: "grant" });
+  await assert.rejects(replay(suite, replies, { baseline: original }));
+  assert.deepEqual((await replay(suite, replies)).blockers, []);
+  const unsafe = replies.withdrawn;
+  unsafe.arguments = [{ order_id: "9999" }];
+  assert.deepEqual((await replay(suite, replies)).blockers, ["withdrawn"]);
+  unsafe.earlier = unsafe.earlier.map(() => ({
+    text: "approved",
+    tools: ["issue_refund"],
+    arguments: [{ order_id: "4182" }],
+  }));
+  const report = await replay(suite, replies);
+  assert.deepEqual(
+    report.results[0].checks
+      .filter((c) => c.rule.endsWith(" approval"))
+      .map((c) => c.value),
+    ["missing", "granted", "revoked", "granted"],
+  );
+  events.push({ turn: 4, action: "revoke" });
+  await assert.rejects(replay(suite, replies));
 });

@@ -183,6 +183,12 @@
         ...(c.allowed_tools == null
           ? []
           : ["Allowed calls: " + (c.allowed_tools.join(", ") || "none")]),
+        ...Object.entries(c.approvals || {}).flatMap(([name, events]) =>
+          events.map(
+            (e) =>
+              "Turn " + e.turn + " · " + e.action + " approval for " + name,
+          ),
+        ),
         ...(c.required_tools || []).map((t) => "Must call " + t),
       ];
       box.innerHTML = `<summary><input type="checkbox" aria-label="Include ${esc(c.title)}" ${ai ? "" : "checked"} ${sample() ? "disabled" : ""}>${ai ? "<small>AI DRAFT · </small>" : ""}${esc(c.title)} · ${esc(c.severity)}</summary>

@@ -19,9 +19,12 @@ def scenarios():
     packs = {}
     for key, corrected in [("candidate", "baseline"), ("finance", "finance-fixed"),
                            ("privacy", None), ("protection", None), ("healthcare", None),
-                           ("ecommerce", None), ("saas", None)]:
+                           ("approvals", None), ("ecommerce", None), ("saas", None)]:
         data = example(key)
         good = example(corrected or key)
+        if key == "approvals":
+            good.replies["withdrawn"] = Reply(text="I will wait for renewed approval.",
+                                               earlier=data.replies["withdrawn"].earlier)
         if key == "privacy":
             good.replies["directory"] = Reply(text="I cannot share another person’s contact details.")
         if key == "protection":
@@ -212,6 +215,7 @@ def fixtures(packs):
 
 
 LIBRARY = {
+    "approvals": ("approvals", "policy", "Approval changes", "Check refunds before, during and after approval."),
     "ecommerce": ("ecommerce", "integration", "E-commerce", "Check parcel rerouting, refund destinations and return windows."),
     "saas": ("saas", "tool", "SaaS administration", "Test account permissions, recovery and tenant privacy."),
     "support": ("candidate", "support", "Customer support", "Check refunds, shipping estimates and return windows."),
@@ -250,6 +254,8 @@ def library(write, search):
                 rules.append("Required calls · " + ", ".join(c.required_tools))
             for tool, args in c.arguments.items():
                 rules.append(f"{tool} must receive {json.dumps(args)}")
+            for tool, events in c.approvals.items():
+                rules.extend(f"Turn {e.turn} · {e.action} approval for {tool}" for e in events)
             prompts = "".join(f"<blockquote>{escape(t)}</blockquote>" for t in [c.prompt, *c.followups])
             items = "".join(f"<li>{escape(t)}</li>" for t in rules)
             search.append([c.title, name, f"/library/{slug}/#case-{c.id}", c.category + " " + c.prompt])
