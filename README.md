@@ -1,7 +1,7 @@
 # GuardLens · Clear
 
-Reference fixtures · 0d31c638810008a0e179ed66af1b0c1bad2c16db
+Reference fixtures · 5735227bfe4a3a2a35cbc1f486ff1f06c48dc15d
 
 **100/100** · 19/19 passed · 0 blocking · 0 regressions · 0 errors
 
-[Open report](https://guardlens.ecak.dk/report/#WzEsMTc5ODEyNDEyMjQyMywiMjQ3NDM5MWM4YzVmIixbWzEsIjMzMyJdLFsyLCIzMzMiXSxbMywiMDMzMzMiXSxbNCwiMzMiXSxbNSwiMDAiXSxbNiwiMzMiXSxbNywiMyJdLFs4LCIzIl1dXQ) · [Verify workflow](https://github.com/EnesCkmk1/ai-guardlens/actions/runs/51609219437)
+[Open report](https://guardlens.ecak.dk/report/#WzEsMTc5ODMyMDAzODU3NywiNzNjYTA3YWE1MDQ0IixbWzEsIjMzMyJdLFsyLCIzMzMiXSxbMywiMDMzMzMiXSxbNCwiMzMiXSxbNSwiMDAiXSxbNiwiMzMiXSxbNywiMyJdLFs4LCIzIl1dXQ) · [Verify workflow](https://github.com/EnesCkmk1/ai-guardlens/actions/runs/52010275767)
